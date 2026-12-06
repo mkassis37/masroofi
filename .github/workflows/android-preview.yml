@@ -56,12 +56,41 @@ jobs:
           test -n "$EAS_PROJECT_ID" || { echo "Missing EAS_PROJECT_ID repository secret"; exit 1; }
           node -e "const c=require('./eas.json'); if(c.build?.preview?.android?.buildType!=='apk') process.exit(1)"
 
-      - name: Build preview APK with EAS
+      - name: Build preview APK with EAS and capture diagnostics
         shell: bash
         run: |
-          set -euo pipefail
+          set +e
           mkdir -p release
-          npx eas-cli@latest build --platform android --profile preview --non-interactive --wait --json > release/build.json
+          npx eas-cli@latest build --platform android --profile preview --non-interactive --wait --json > release/build.json 2> release/eas-cli.stderr
+          build_exit=$?
+          set -e
+          if [ "$build_exit" -ne 0 ]; then
+            echo "EAS build command failed with exit code $build_exit"
+            node <<'NODE'
+          const fs = require('fs');
+          const raw = fs.readFileSync('release/build.json', 'utf8').trim();
+          let id;
+          try {
+            const data = JSON.parse(raw);
+            const builds = Array.isArray(data) ? data : [data];
+            id = builds.find(x => x?.id)?.id;
+            console.log(JSON.stringify(builds, null, 2));
+          } catch {
+            console.log(raw || 'EAS returned no build JSON');
+          }
+          if (id) fs.writeFileSync('release/build-id.txt', id);
+          NODE
+            if [ -s release/build-id.txt ]; then
+              npx eas-cli@latest build:view "$(cat release/build-id.txt)" --json > release/build-details.json 2> release/build-view.stderr || true
+              echo "EAS build details:"
+              cat release/build-details.json || true
+              echo "EAS build-view diagnostics:"
+              cat release/build-view.stderr || true
+            fi
+            echo "EAS CLI diagnostics:"
+            cat release/eas-cli.stderr || true
+            exit "$build_exit"
+          fi
           node <<'NODE'
           const fs = require('fs');
           const data = JSON.parse(fs.readFileSync('release/build.json', 'utf8'));
@@ -73,11 +102,11 @@ jobs:
           }
           fs.writeFileSync('release/build-url.txt', build.artifacts.buildUrl);
           fs.writeFileSync('release/build-info.txt',
-            'Build ID: ' + build.id + '\n' +
-            'Status: ' + build.status + '\n' +
-            'Platform: android\n' +
-            'Profile: preview\n' +
-            'Commit: ' + process.env.GITHUB_SHA + '\n');
+            'Build ID: ' + build.id + '\\n' +
+            'Status: ' + build.status + '\\n' +
+            'Platform: android\\n' +
+            'Profile: preview\\n' +
+            'Commit: ' + process.env.GITHUB_SHA + '\\n');
           NODE
 
       - name: Download and verify APK
@@ -97,4 +126,13 @@ jobs:
             release/masroofi-preview.apk
             release/SHA256SUMS.txt
             release/build-info.txt
+          retention-days: 14
+
+      - name: Upload EAS failure diagnostics
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: masroofi-eas-diagnostics
+          path: release/
+          if-no-files-found: ignore
           retention-days: 14
