@@ -1,0 +1,100 @@
+name: Masroofi Android Preview
+
+on:
+  push:
+    branches:
+      - preview/android-apk
+
+permissions:
+  contents: read
+
+concurrency:
+  group: masroofi-android-preview
+  cancel-in-progress: true
+
+jobs:
+  build-preview:
+    name: Validate and build preview APK
+    runs-on: ubuntu-latest
+    timeout-minutes: 300
+    env:
+      EXPO_TOKEN: ${{ secrets.EXPO_TOKEN }}
+      EAS_PROJECT_ID: ${{ secrets.EAS_PROJECT_ID }}
+      NODE_OPTIONS: --max-old-space-size=6144
+
+    steps:
+      - name: Checkout preview branch
+        uses: actions/checkout@v4
+        with:
+          ref: preview/android-apk
+
+      - name: Setup pnpm
+        uses: pnpm/action-setup@v4
+        with:
+          version: 9.12.0
+
+      - name: Setup Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: pnpm
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Validate project
+        run: |
+          pnpm check
+          pnpm test
+          pnpm lint
+
+      - name: Validate EAS configuration
+        shell: bash
+        run: |
+          set -euo pipefail
+          test -n "$EXPO_TOKEN" || { echo "Missing EXPO_TOKEN repository secret"; exit 1; }
+          test -n "$EAS_PROJECT_ID" || { echo "Missing EAS_PROJECT_ID repository secret"; exit 1; }
+          node -e "const c=require('./eas.json'); if(c.build?.preview?.android?.buildType!=='apk') process.exit(1)"
+
+      - name: Build preview APK with EAS
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p release
+          npx eas-cli@latest build --platform android --profile preview --non-interactive --wait --json > release/build.json
+          node <<'NODE'
+          const fs = require('fs');
+          const data = JSON.parse(fs.readFileSync('release/build.json', 'utf8'));
+          const builds = Array.isArray(data) ? data : [data];
+          const build = builds.find(x => x?.status === 'FINISHED' && x?.artifacts?.buildUrl);
+          if (!build) {
+            console.error(JSON.stringify(builds, null, 2));
+            throw new Error('EAS did not return a finished Android APK build URL');
+          }
+          fs.writeFileSync('release/build-url.txt', build.artifacts.buildUrl);
+          fs.writeFileSync('release/build-info.txt',
+            'Build ID: ' + build.id + '\n' +
+            'Status: ' + build.status + '\n' +
+            'Platform: android\n' +
+            'Profile: preview\n' +
+            'Commit: ' + process.env.GITHUB_SHA + '\n');
+          NODE
+
+      - name: Download and verify APK
+        shell: bash
+        run: |
+          set -euo pipefail
+          curl --fail --location --retry 3 --retry-all-errors "$(cat release/build-url.txt)" -o release/masroofi-preview.apk
+          test -s release/masroofi-preview.apk
+          unzip -t release/masroofi-preview.apk >/dev/null
+          sha256sum release/masroofi-preview.apk > release/SHA256SUMS.txt
+
+      - name: Upload preview APK artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: masroofi-preview-apk
+          path: |
+            release/masroofi-preview.apk
+            release/SHA256SUMS.txt
+            release/build-info.txt
+          retention-days: 14
