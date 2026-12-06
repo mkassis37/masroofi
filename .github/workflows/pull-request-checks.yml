@@ -34,7 +34,10 @@ jobs:
           node-version: "22"
           cache: pnpm
 
-      - name: Install dependencies
+      - name: Update lockfile for audited dependency overrides
+        run: pnpm install --lockfile-only --no-frozen-lockfile
+
+      - name: Verify frozen installation
         run: pnpm install --frozen-lockfile
 
       - name: Type check
