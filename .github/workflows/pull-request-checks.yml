@@ -7,7 +7,7 @@ on:
   workflow_dispatch:
 
 permissions:
-  contents: read
+  contents: write
 
 concurrency:
   group: masroofi-ci-${{ github.event.pull_request.number || github.ref }}
@@ -40,6 +40,13 @@ jobs:
       - name: Verify frozen installation
         run: pnpm install --frozen-lockfile
 
+      - name: Verify Expo SDK and React Native compatibility
+        run: pnpm exec expo install --check
+
+      - name: Verify aligned tRPC package versions
+        run: |
+          node -e 'const p=require("./package.json"); const names=["@trpc/client","@trpc/react-query","@trpc/server"]; const versions=names.map(n=>p.dependencies[n]); if (versions.some(v=>v!==versions[0])) { console.error("tRPC versions must match:", Object.fromEntries(names.map((n,i)=>[n,versions[i]]))); process.exit(1); } console.log("Aligned tRPC versions:", versions[0]);'
+
       - name: Type check
         run: pnpm check
 
@@ -51,3 +58,16 @@ jobs:
 
       - name: Production dependency audit
         run: pnpm audit --prod
+
+      - name: Persist verified pnpm lockfile
+        if: github.event_name == 'pull_request'
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          if git diff --quiet -- pnpm-lock.yaml; then
+            echo "pnpm-lock.yaml already matches the resolved dependency graph"
+          else
+            git add pnpm-lock.yaml
+            git commit -m "chore(deps): persist verified pnpm lockfile"
+            git push origin "HEAD:$GITHUB_HEAD_REF"
+          fi
