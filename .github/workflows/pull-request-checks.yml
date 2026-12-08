@@ -40,8 +40,14 @@ jobs:
       - name: Verify frozen installation
         run: pnpm install --frozen-lockfile
 
-      - name: Verify Expo SDK and React Native compatibility
-        run: pnpm exec expo install --check
+      - name: Verify no Expo runtime imports remain
+        shell: bash
+        run: |
+          set -euo pipefail
+          if grep -RInE 'from ["\x27]expo-|require\(["\x27]expo-|from ["\x27]@expo/' --include='*.ts' --include='*.tsx' --include='*.js' --include='*.jsx' .; then
+            echo "Expo runtime import found"
+            exit 1
+          fi
 
       - name: Verify aligned tRPC package versions
         run: |
