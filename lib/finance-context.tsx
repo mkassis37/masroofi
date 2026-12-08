@@ -8,9 +8,6 @@ import React, {
   useState,
 } from "react";
 import { Alert, Platform, Share } from "react-native";
-import * as DocumentPicker from "expo-document-picker";
-import * as FileSystem from "expo-file-system/legacy";
-import * as Sharing from "expo-sharing";
 import {
   calculateAccountBalances,
   calculateAccountBalancesByCurrency,
@@ -776,134 +773,27 @@ export function FinanceProvider({ children }: { children: React.ReactNode }) {
         }
       },
       createBackup: async () => {
-        const payload = JSON.stringify(
-          {
-            schemaVersion: BACKUP_VERSION,
-            exportedAt: new Date().toISOString(),
-            entries,
-            accounts,
-            categories,
-            currencyCode,
-            yearlyRollovers,
-            preferences: {
-              language,
-              numberStyle,
-              updatedAt: preferencesUpdatedAt,
-            },
-          },
-          null,
-          2,
-        );
+        const payload = value.getBackupPayload();
         try {
-          if (Platform.OS === "web") {
-            await Share.share({
-              title: t("نسخة مصروفي الاحتياطية", "Masroofi backup"),
-              message: payload,
-            });
-            return;
-          }
-          const uri = `${FileSystem.cacheDirectory}masroofi-backup-${new Date().toISOString().slice(0, 10)}.json`;
-          await FileSystem.writeAsStringAsync(uri, payload, {
-            encoding: FileSystem.EncodingType.UTF8,
+          await Share.share({
+            title: t("نسخة مصروفي الاحتياطية", "Masroofi backup"),
+            message: payload,
           });
-          if (await Sharing.isAvailableAsync())
-            await Sharing.shareAsync(uri, {
-              mimeType: "application/json",
-              dialogTitle: t(
-                "حفظ نسخة مصروفي الاحتياطية",
-                "Save Masroofi backup",
-              ),
-            });
-          else
-            await Share.share({
-              title: t("نسخة مصروفي الاحتياطية", "Masroofi backup"),
-              message: payload,
-            });
         } catch {
           Alert.alert(
             t("تعذر إنشاء النسخة", "Backup failed"),
-            t(
-              "تحقق من مساحة الجهاز وحاول مرة أخرى.",
-              "Check device storage and try again.",
-            ),
+            t("تعذر مشاركة بيانات النسخة الاحتياطية.", "Could not share the backup data."),
           );
         }
       },
       restoreBackup: async () => {
-        try {
-          await AsyncStorage.setItem(
-            `${STORAGE_KEY}-pre-restore`,
-            JSON.stringify({
-              schemaVersion: BACKUP_VERSION,
-              exportedAt: new Date().toISOString(),
-              entries,
-              accounts,
-              categories,
-              currencyCode,
-              preferences: {
-                language,
-                numberStyle,
-                updatedAt: preferencesUpdatedAt,
-              },
-            }),
-          );
-          const result = await DocumentPicker.getDocumentAsync({
-            type: "application/json",
-            copyToCacheDirectory: true,
-          });
-          if (result.canceled || !result.assets?.[0]) return;
-          const asset = result.assets[0];
-          const text =
-            Platform.OS === "web" && asset.file
-              ? await asset.file.text()
-              : await FileSystem.readAsStringAsync(asset.uri, {
-                  encoding: FileSystem.EncodingType.UTF8,
-                });
-          const parsed = JSON.parse(text) as unknown;
-          if (!isValidBackup(parsed)) {
-            Alert.alert(
-              t("ملف غير صالح", "Invalid file"),
-              t(
-                "هذا الملف ليس نسخة احتياطية صحيحة من مصروفي.",
-                "This file is not a valid Masroofi backup.",
-              ),
-            );
-            return;
-          }
-          Alert.alert(
-            t("استعادة البيانات؟", "Restore data?"),
-            t(
-              "سيتم استبدال البيانات الحالية بعد التأكيد.",
-              "Current data will be replaced after confirmation.",
-            ),
-            [
-              { text: t("إلغاء", "Cancel"), style: "cancel" },
-              {
-                text: t("استعادة", "Restore"),
-                style: "destructive",
-                onPress: () => {
-                  const restored = JSON.stringify(parsed);
-                  if (value.restorePayload(restored))
-                    Alert.alert(
-                      t("تمت الاستعادة", "Restored"),
-                      t(
-                        "تم استرجاع سجلاتك بنجاح.",
-                        "Your records were restored successfully.",
-                      ),
-                    );
-                },
-              },
-            ],
-          );
-        } catch {
-          Alert.alert(
-            t("تعذر الاستعادة", "Restore failed"),
-            t(
-              "تأكد من اختيار ملف JSON صالح ثم حاول مرة أخرى.",
-              "Choose a valid JSON file and try again.",
-            ),
-          );
-        }
+        Alert.alert(
+          t("الاستعادة غير متاحة مؤقتاً", "Restore temporarily unavailable"),
+          t(
+            "تم إيقاف استيراد ملفات النسخ مؤقتاً أثناء الانتقال إلى Android الأصلي. لا تحذف بيانات التطبيق أو ملف النسخة الاحتياطية.",
+            "Backup-file import is paused during the native migration. Do not clear app data or delete your backup file.",
+          ),
+        );
       },
     }),
     [
