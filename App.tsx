@@ -8,7 +8,7 @@ import { createBottomTabNavigator } from "@react-navigation/bottom-tabs";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { GestureHandlerRootView } from "react-native-gesture-handler";
 import Animated, { Easing, useAnimatedStyle, useSharedValue, withTiming } from "react-native-reanimated";
-import { SafeAreaFrameContext, SafeAreaInsetsContext, SafeAreaProvider, initialWindowMetrics } from "react-native-safe-area-context";
+import { SafeAreaFrameContext, SafeAreaInsetsContext, SafeAreaProvider, initialWindowMetrics, useSafeAreaInsets } from "react-native-safe-area-context";
 import type { EdgeInsets, Metrics, Rect } from "react-native-safe-area-context";
 import { AppPreferencesProvider, useAppPreferences } from "@/lib/app-preferences";
 import { FinanceProvider, useFinance } from "@/lib/finance-context";
@@ -63,7 +63,7 @@ const linking: LinkingOptions<RootStackParamList> = {
 function MainTabs() {
   const colors = useColors();
   const { t } = useI18n();
-  const { bottom } = require("react-native-safe-area-context").useSafeAreaInsets();
+  const { bottom } = useSafeAreaInsets();
   const bottomPadding = Platform.OS === "web" ? 12 : Math.max(bottom, 8);
   return (
     <Tabs.Navigator screenOptions={{
