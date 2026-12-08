@@ -19,6 +19,7 @@ export function IconSymbol({
   name: keyof typeof ICONS;
   size?: number;
   color: string;
+  weight?: string;
   style?: StyleProp<TextStyle>;
 }) {
   return <Text style={[{ fontSize: size, color, textAlign: "center" }, style]}>{ICONS[name]}</Text>;
