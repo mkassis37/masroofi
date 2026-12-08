@@ -1,5 +1,5 @@
 /**
- * Manus Runtime - Communication layer between Expo web app and parent container (next-agent-webapp)
+ * Manus Runtime - Communication layer between the web app and parent container (next-agent-webapp)
  *
  * Simplified flow:
  * 1. initManusRuntime() called
