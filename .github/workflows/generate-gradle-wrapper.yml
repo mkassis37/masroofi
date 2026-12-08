@@ -4,7 +4,7 @@ on:
   workflow_dispatch:
   push:
     branches:
-      - migration/no-expo-android-final
+      - migration/no-expo-native-transition-20261208
     paths:
       - .github/workflows/generate-gradle-wrapper.yml
 
@@ -18,7 +18,7 @@ jobs:
       - name: Check out migration branch
         uses: actions/checkout@v4
         with:
-          ref: migration/no-expo-android-final
+          ref: migration/no-expo-native-transition-20261208
           token: ${{ secrets.GITHUB_TOKEN }}
 
       - name: Set up Java 17
@@ -81,4 +81,4 @@ jobs:
             exit 0
           fi
           git commit -m "build(android): add generated Gradle wrapper"
-          git push origin HEAD:migration/no-expo-android-final
+          git push origin HEAD:migration/no-expo-native-transition-20261208
