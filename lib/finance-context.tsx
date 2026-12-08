@@ -773,7 +773,7 @@ export function FinanceProvider({ children }: { children: React.ReactNode }) {
         }
       },
       createBackup: async () => {
-        const payload = value.getBackupPayload();
+        const payload = JSON.stringify({ schemaVersion: BACKUP_VERSION, exportedAt: new Date().toISOString(), entries, accounts, categories, currencyCode, yearlyRollovers, preferences: { language, numberStyle, updatedAt: preferencesUpdatedAt } }, null, 2);
         try {
           await Share.share({
             title: t("نسخة مصروفي الاحتياطية", "Masroofi backup"),
