@@ -1,6 +1,7 @@
 name: Generate Android Gradle Wrapper
 
 on:
+  workflow_dispatch:
   push:
     branches:
       - migration/no-expo-android-final
