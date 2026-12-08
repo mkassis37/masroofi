@@ -13,7 +13,11 @@
       "@shared/*": [
         "./shared/*"
       ]
-    }
+    },
+    "lib": [
+      "ESNext",
+      "DOM"
+    ]
   },
   "include": [
     "**/*.ts",
