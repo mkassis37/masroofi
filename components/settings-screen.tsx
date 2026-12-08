@@ -181,9 +181,7 @@ export default function SettingsScreen() {
               ? t("ربط حساب Google", "Connect Google")
               : panel === "currency"
                 ? t("اختيار العملة", "Choose currency")
-                : panel === "updates"
-                  ? t("نسخة التطبيق والتحديثات", "App version & updates")
-                  : t("عن التطبيق", "About");
+                : t("عن التطبيق", "About");
   return (
     <ScreenContainer className="px-5 pt-5">
       <ScrollView
