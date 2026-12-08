@@ -1,4 +1,4 @@
-import * as Linking from "expo-linking";
+import { Linking } from "react-native";
 import * as ReactNative from "react-native";
 
 // Extract scheme from bundle ID (last segment timestamp, prefixed with "manus")
