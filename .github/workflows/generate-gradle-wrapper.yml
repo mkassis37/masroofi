@@ -36,20 +36,14 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          mkdir -p /tmp/gradle-wrapper-generator
-          cd /tmp/gradle-wrapper-generator
-          gradle wrapper --gradle-version 8.14.8 --distribution-type bin
-          cd "$GITHUB_WORKSPACE"
-          mkdir -p android/gradle/wrapper
-          cp /tmp/gradle-wrapper-generator/gradle/wrapper/gradle-wrapper.jar android/gradle/wrapper/
-          cp /tmp/gradle-wrapper-generator/gradlew android/gradlew
-          cp /tmp/gradle-wrapper-generator/gradlew.bat android/gradlew.bat
-          chmod +x android/gradlew
-          test -s android/gradle/wrapper/gradle-wrapper.jar
-          test -s android/gradlew
-          test -s android/gradlew.bat
-          grep -F 'gradle-8.14.8-bin.zip' android/gradle/wrapper/gradle-wrapper.properties
-          grep -F 'distributionSha256Sum=94da89692fc3ca6d2d0ce6bb48548762ea0f1897ba444286f5c7f3759c7af651' android/gradle/wrapper/gradle-wrapper.properties
+          cd "$GITHUB_WORKSPACE/android"
+          gradle :wrapper --gradle-version 8.14.8 --distribution-type bin
+          chmod +x gradlew
+          test -s gradle/wrapper/gradle-wrapper.jar
+          test -s gradlew
+          test -s gradlew.bat
+          grep -F 'gradle-8.14.8-bin.zip' gradle/wrapper/gradle-wrapper.properties
+          grep -F 'distributionSha256Sum=94da89692fc3ca6d2d0ce6bb48548762ea0f1897ba444286f5c7f3759c7af651' gradle/wrapper/gradle-wrapper.properties
 
       - name: Verify wrapper starts with pinned Gradle
         shell: bash
