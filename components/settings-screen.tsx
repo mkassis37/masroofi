@@ -13,7 +13,6 @@ import {
   View,
 } from "react-native";
 import { ScreenContainer } from "@/components/screen-container";
-import { canUseDeviceAuthentication, getLockEnabled, setLockEnabled } from "@/components/app-lock";
 import { formatMoney, useFinance } from "@/lib/finance-context";
 import { CURRENCIES } from "@/lib/currencies";
 import {
@@ -24,7 +23,6 @@ import { useThemeContext } from "@/lib/theme-provider";
 import { localizedCurrencyName } from "@/lib/i18n";
 import { formatDigits } from "@/lib/number-format";
 import { CloudSync } from "@/components/cloud-sync";
-import { OtaUpdatePanel } from "@/components/ota-update-panel";
 
 type Panel =
   | "accounts"
@@ -32,7 +30,6 @@ type Panel =
   | "backup"
   | "rollover"
   | "about"
-  | "updates"
   | "google"
   | "currency"
   | null;
@@ -84,7 +81,6 @@ export default function SettingsScreen() {
   const [editingId, setEditingId] = useState<string | null>(null);
   const [editingName, setEditingName] = useState("");
   const [currencyQuery, setCurrencyQuery] = useState("");
-  const [lockEnabled, setLockEnabledState] = useState(false);
   const [categoryName, setCategoryName] = useState("");
   const [categoryColor, setCategoryColor] = useState("#0F9B8E");
   const [categoryIcon, setCategoryIcon] = useState("●");
@@ -94,11 +90,6 @@ export default function SettingsScreen() {
   const isEn = language === "en";
   const t = (ar: string, en: string) => (isEn ? en : ar);
   const scale = fontScale;
-  useEffect(() => {
-    getLockEnabled()
-      .then(setLockEnabledState)
-      .catch(() => undefined);
-  }, []);
   const filteredCurrencies = useMemo(
     () =>
       CURRENCIES.filter((item) =>
@@ -279,16 +270,6 @@ export default function SettingsScreen() {
             scale={scale}
           />
           <SettingTile
-            title={t("نسخة التطبيق والتحديثات", "App version & updates")}
-            subtitle={t(
-              "نسخة التطبيق وفحص OTA اليدوي",
-              "App version and manual OTA check",
-            )}
-            icon="↻"
-            onPress={() => setPanel("updates")}
-            scale={scale}
-          />
-          <SettingTile
             title={t("عن مصروفي", "About Masroofi")}
             subtitle={t("الإصدار واسم المصمم", "Version and designer")}
             icon="i"
@@ -388,31 +369,6 @@ export default function SettingsScreen() {
               )}{" "}
               {panel === "backup" && (
                 <BackupPanel
-                  lockEnabled={lockEnabled}
-                  setLock={async (next: boolean) => {
-                    if (next) {
-                      const available = await canUseDeviceAuthentication();
-                      if (!available) {
-                        Alert.alert(
-                          t("تعذر تفعيل القفل", "Cannot enable app lock"),
-                          t(
-                            "فعّل بصمة الإصبع أو التعرّف على الوجه أو وسيلة المصادقة الحيوية في إعدادات الجهاز أولًا، ثم حاول مجددًا.",
-                            "Enroll a fingerprint or face unlock in your device settings before enabling the app lock.",
-                          ),
-                        );
-                        return;
-                      }
-                    }
-                    try {
-                      await setLockEnabled(next);
-                      setLockEnabledState(next);
-                    } catch {
-                      Alert.alert(
-                        t("تعذر حفظ الإعداد", "Could not save setting"),
-                        t("لم يتم تغيير إعداد القفل. حاول مرة أخرى.", "The lock setting was not changed. Please try again."),
-                      );
-                    }
-                  }}
                   onBackup={doBackup}
                   onRestore={restoreBackup}
                   t={t}
@@ -469,16 +425,6 @@ export default function SettingsScreen() {
                   </Text>
                   <CloudSync />
                 </View>
-              )}{" "}
-              {panel === "updates" && (
-                <OtaUpdatePanel
-                  t={t}
-                  scale={scale}
-                  autoGitHubChecks={autoGitHubChecks}
-                  setAutoGitHubChecks={setAutoGitHubChecks}
-                  autoOtaChecks={autoOtaChecks}
-                  setAutoOtaChecks={setAutoOtaChecks}
-                />
               )}{" "}
               {panel === "about" && (
                 <View>
@@ -861,15 +807,9 @@ function CurrencyPanel({ items, onSelect, query, setQuery, t, isEn }: any) {
     </View>
   );
 }
-function BackupPanel({ lockEnabled, setLock, onBackup, onRestore, t }: any) {
+function BackupPanel({ onBackup, onRestore, t }: any) {
   return (
     <View>
-      <View style={styles.switchRow}>
-        <Text style={styles.rowName}>
-          {t("قفل التطبيق بالبصمة أو الجهاز", "Device lock")}
-        </Text>
-        <Switch value={lockEnabled} onValueChange={setLock} />
-      </View>
       <Pressable onPress={onBackup} style={styles.primary}>
         <Text style={styles.primaryText}>
           {t("إنشاء ومشاركة نسخة يدوية", "Create manual backup")}
