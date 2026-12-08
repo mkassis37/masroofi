@@ -1,0 +1,45 @@
+name: React Native CLI Navigation Checks
+
+on:
+  push:
+    branches:
+      - migration/no-expo-android
+  pull_request:
+    branches:
+      - migration/no-expo-android
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: native-navigation-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  validate:
+    name: TypeScript and unit tests
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup pnpm
+        uses: pnpm/action-setup@v4
+        with:
+          version: 9.12.0
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+
+      - name: Install dependencies
+        run: pnpm install --no-frozen-lockfile
+
+      - name: TypeScript check
+        run: pnpm exec tsc --noEmit
+
+      - name: Unit tests
+        run: pnpm test
