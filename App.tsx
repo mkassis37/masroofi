@@ -48,7 +48,7 @@ const linking: LinkingOptions<RootStackParamList> = {
   prefixes: ["manusmyfinancetracker://"],
   config: {
     screens: {
-      MainTabs: { path: "" },
+      MainTabs: { path: "", screens: { Home: "", Entries: "entries", Reports: "reports", Settings: "settings" } },
       OAuthCallback: { path: "oauth/callback", parse: {
         code: value => value,
         state: value => value,
