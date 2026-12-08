@@ -7,6 +7,7 @@ react {
 }
 
 def enableProguardInReleaseBuilds = true
+def reactNativeArchitectures = project.findProperty("reactNativeArchitectures") ?: "arm64-v8a,armeabi-v7a"
 
 android {
     namespace "com.app.myfinancetracker"
@@ -19,7 +20,7 @@ android {
         versionCode 20202
         versionName "2.0.2"
         ndk {
-            abiFilters (*reactNativeArchitectures().split(","))
+            abiFilters(*reactNativeArchitectures.split(","))
         }
     }
 
