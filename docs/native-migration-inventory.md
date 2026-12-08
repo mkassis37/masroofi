@@ -19,18 +19,18 @@ Safety: main is not modified.
 ## Features that require native replacements or explicit deferral
 | Existing feature | Expo dependency | Migration status |
 |---|---|---|
-| Device biometric app lock | expo-local-authentication | Deferred until AndroidX BiometricPrompt implementation and test |
-| Lock preference secure storage | expo-secure-store | Deferred; do not treat AsyncStorage as secure storage |
-| PDF generation | expo-print | Deferred; native PDF replacement required |
-| PDF file persistence | expo-file-system/legacy | Deferred; SAF/files-directory replacement required |
-| PDF sharing | expo-sharing | Deferred; Android FileProvider/Share implementation required |
+| Device biometric app lock | expo-local-authentication | Temporarily disabled; AndroidX BiometricPrompt replacement remains required |
+| Lock preference secure storage | expo-secure-store | Disabled together with app lock; no insecure AsyncStorage fallback |
+| PDF generation | expo-print | Temporarily disabled; reports screen remains but PDF export is paused |
+| PDF file persistence | expo-file-system/legacy | Temporarily disabled |
+| PDF sharing | expo-sharing | Temporarily disabled |
 | OTA updates | expo-updates | Removed from product plan; use signed Google Play releases |
-| App version metadata | expo-constants | Replace with native BuildConfig/package metadata |
-| External links | expo-linking | Use React Native Linking |
-| Tab haptics | expo-haptics | Optional; can be reintroduced with a compatible native module |
-| Icons | @expo/vector-icons / expo-symbols | Replace with local/native icon mapping |
+| App version metadata | expo-constants | Currently set to 2.0.2 in update checker; replace with BuildConfig before release |
+| External links | expo-linking | Replaced with React Native Linking in OAuth and external-link helpers |
+| Tab haptics | expo-haptics | Temporarily removed; tab navigation still works without haptic feedback |
+| Icons | @expo/vector-icons / expo-symbols | Replaced with local text glyph mapping; visual polish can be revisited |
 | Expo app config/plugins | app.config.ts | Remove after native manifest/resources are verified |
-| EAS build/update | EAS workflows/config | Replace with Gradle/GitHub Actions |
+| EAS build/update | EAS workflows/config | EAS workflows/config removed; native Gradle CI added |
 
 ## Required validation before calling the migration complete
 - Search all tracked source/config/workflow files for Expo imports, plugin references, EAS tokens, and expo commands.
@@ -39,6 +39,14 @@ Safety: main is not modified.
 - Verify APK contents and 16 KB ELF alignment for every packaged native .so.
 - Keep legacy app data intact; do not uninstall/clear app data as part of migration.
 - Test the resulting APK on a physical Android 16 device before any merge.
+
+## Explicitly disabled / reduced functionality in this migration
+- Device biometric app lock: removed from Settings and temporarily bypassed. Do not treat the app as having an app-level biometric lock.
+- PDF report export: temporarily disabled; the export action shows a notice.
+- Import/restore from a JSON backup file: temporarily disabled. Existing in-app ledger data and backup payload validation remain; backup export currently shares JSON text rather than creating a file.
+- Persistent cloud sign-in credentials: temporarily disabled to avoid storing session tokens insecurely. Cloud authentication/sync may not persist across restarts.
+- OTA JavaScript updates: removed; distribute complete native builds through Google Play/GitHub releases.
+- Tab haptic feedback: removed; navigation remains functional.
 
 ## Current limitation
 Removing direct Expo packages is a manifest step, not proof of a complete bare React Native migration. Source imports, plugin config, native behavior, and CI must all pass the checks above before completion.
