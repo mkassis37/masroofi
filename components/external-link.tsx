@@ -2,7 +2,7 @@ import { Linking, Pressable, type PressableProps } from "react-native";
 
 type ExternalLinkProps = Omit<PressableProps, "onPress"> & {
   href: string;
-  onPress?: PressableProps["onPress"];
+  onPress?: () => void;
 };
 
 export function ExternalLink({ href, onPress, children, ...props }: ExternalLinkProps) {
@@ -10,11 +10,9 @@ export function ExternalLink({ href, onPress, children, ...props }: ExternalLink
     <Pressable
       {...props}
       accessibilityRole="link"
-      onPress={async (event) => {
-        onPress?.(event);
-        if (!event.defaultPrevented) {
-          await Linking.openURL(href);
-        }
+      onPress={async () => {
+        onPress?.();
+        await Linking.openURL(href);
       }}
     >
       {children}
