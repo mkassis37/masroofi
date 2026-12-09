@@ -35,6 +35,9 @@ android {
         // Since this variant is not in react.debuggableVariants, the RN Gradle plugin embeds JS.
         phoneDebug {
             initWith debug
+            // Keep the phone-test install separate so a fresh CI debug signing key
+            // never forces replacement/uninstall of an existing app or its local data.
+            applicationIdSuffix ".phone"
             matchingFallbacks = ["debug"]
             buildConfigField "boolean", "IS_REACT_NATIVE_DEV_SUPPORT", "false"
         }
