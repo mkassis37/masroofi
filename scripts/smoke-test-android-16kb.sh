@@ -4,6 +4,7 @@ set -euo pipefail
 APK="${1:?Usage: bash scripts/smoke-test-android-16kb.sh <signed-x86_64-release-apk> [report-file]}"
 REPORT="${2:-artifacts/android-16kb-emulator-smoke.log}"
 PACKAGE="${ANDROID_TEST_PACKAGE:-com.app.myfinancetracker}"
+LAUNCH_PID=""
 
 mkdir -p "$(dirname "$REPORT")"
 : > "$REPORT"
@@ -19,7 +20,15 @@ trap 'rm -f "$LOGCAT_FILE"' EXIT
 capture_diagnostics() {
   adb logcat -d > "$LOGCAT_FILE" 2>/dev/null || true
   printf '\nRecent Android logcat:\n' | tee -a "$REPORT"
-  tail -n 200 "$LOGCAT_FILE" | tee -a "$REPORT"
+  tail -n 100 "$LOGCAT_FILE" | tee -a "$REPORT"
+  if [[ -n "$LAUNCH_PID" ]]; then
+    printf '\nApplication logcat for PID %s:\n' "$LAUNCH_PID" | tee -a "$REPORT"
+    (adb logcat -d --pid="$LAUNCH_PID" 2>&1 || true) | tail -n 400 | tee -a "$REPORT"
+  fi
+  printf '\nAndroid crash buffer:\n' | tee -a "$REPORT"
+  (adb logcat -b crash -d 2>&1 || true) | tail -n 200 | tee -a "$REPORT"
+  printf '\nApplication process exit history:\n' | tee -a "$REPORT"
+  (adb shell dumpsys activity exit-info "$PACKAGE" 2>&1 || true) | tail -n 120 | tee -a "$REPORT"
   printf '\nActivity stack:\n' | tee -a "$REPORT"
   adb shell dumpsys activity activities 2>&1 | tail -n 80 | tee -a "$REPORT" || true
 }
@@ -44,6 +53,7 @@ if [[ -z "$PROCESS_ID" ]]; then
   capture_diagnostics
   fail "App process did not start after launcher intent"
 fi
+LAUNCH_PID="${PROCESS_ID%% *}"
 
 sleep 10
 adb logcat -d > "$LOGCAT_FILE"
