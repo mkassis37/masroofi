@@ -8,7 +8,6 @@ import android.os.SystemClock
 import android.widget.ScrollView
 import android.widget.TextView
 import android.view.ViewGroup
-import android.content.res.ColorStateList
 import android.util.Log
 import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
 import com.facebook.react.ReactActivity
