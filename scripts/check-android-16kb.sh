@@ -21,7 +21,7 @@ fail() { printf 'FAIL: %s\n' "$*" | tee -a "$REPORT" >&2; exit 1; }
   printf 'APK: %s\n' "$APK"
   printf 'Build-tools: %s\n' "$BUILD_TOOLS_VERSION"
   printf 'NDK: %s\n\n' "$NDK_VERSION"
-  printf 'APK ZIP alignment (16 KB):\n'
+  printf 'APK ZIP alignment (all packaged entries):\n'
 } >> "$REPORT"
 "$ZIPALIGN" -c -P 16 -v 4 "$APK" >> "$REPORT" 2>&1 || fail "APK ZIP alignment check failed; see $REPORT"
 
@@ -30,7 +30,17 @@ mapfile -t LIBRARIES < <(unzip -Z1 "$APK" | grep -E '^lib/[^/]+/[^/]+\.so$' | so
 TMP_DIR="$(mktemp -d)"
 trap 'rm -rf "$TMP_DIR"' EXIT
 BAD=0
+TARGET_LIBRARY_COUNT=0
+
+printf '\n16 KB ELF alignment (64-bit Android ABIs only):\n' | tee -a "$REPORT"
 for library in "${LIBRARIES[@]}"; do
+  if [[ "$library" =~ ^lib/(arm64-v8a|x86_64)/ ]]; then
+    TARGET_LIBRARY_COUNT=$((TARGET_LIBRARY_COUNT + 1))
+  else
+    printf 'SKIP %s: ELF 16 KB alignment check applies to 64-bit ABIs (arm64-v8a and x86_64)\n' "$library" | tee -a "$REPORT"
+    continue
+  fi
+
   local_file="$TMP_DIR/$(basename "$library")"
   unzip -p "$APK" "$library" > "$local_file"
   mapfile -t ALIGNMENTS < <("$READELF" --program-headers --wide "$local_file" | awk '$1 == "LOAD" { print $NF }')
@@ -46,5 +56,7 @@ for library in "${LIBRARIES[@]}"; do
     fi
   done
 done
-((BAD == 0)) || fail "One or more packaged ELF libraries do not meet 16 KB alignment"
-printf '\nPASS: APK ZIP alignment and all packaged ELF LOAD segments meet the 16 KB check.\n' | tee -a "$REPORT"
+
+((TARGET_LIBRARY_COUNT > 0)) || fail "APK contains no 64-bit Android native libraries (arm64-v8a or x86_64) to validate"
+((BAD == 0)) || fail "One or more 64-bit packaged ELF libraries do not meet 16 KB alignment"
+printf '\nPASS: APK ZIP alignment and all packaged 64-bit ELF LOAD segments meet the 16 KB check.\n' | tee -a "$REPORT"
