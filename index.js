@@ -51,13 +51,13 @@ function Root() {
   }, [attempt]);
 
   if (hasRuntimeError || !AppComponent) {
-    return <StartupErrorScreen onRetry={retry} />;
+    return React.createElement(StartupErrorScreen, { onRetry: retry });
   }
 
-  return (
-    <AppErrorBoundary key={attempt} onRetry={retry}>
-      <AppComponent />
-    </AppErrorBoundary>
+  return React.createElement(
+    AppErrorBoundary,
+    { key: attempt, onRetry: retry },
+    React.createElement(AppComponent),
   );
 }
 
