@@ -4,6 +4,8 @@ apply plugin: "com.facebook.react"
 
 react {
     autolinkLibrariesWithApp()
+    // Only the ordinary debug variant connects to Metro. phoneDebug must package its JS bundle.
+    debuggableVariants = ["debug"]
 }
 
 def enableProguardInReleaseBuilds = true
@@ -27,10 +29,19 @@ android {
     buildTypes {
         debug {
             applicationIdSuffix ".debug"
+            buildConfigField "boolean", "IS_REACT_NATIVE_DEV_SUPPORT", "true"
+        }
+        // A debuggable, installable build for a physical phone that does not require Metro.
+        // Since this variant is not in react.debuggableVariants, the RN Gradle plugin embeds JS.
+        phoneDebug {
+            initWith debug
+            matchingFallbacks = ["debug"]
+            buildConfigField "boolean", "IS_REACT_NATIVE_DEV_SUPPORT", "false"
         }
         release {
             minifyEnabled enableProguardInReleaseBuilds
             shrinkResources false
+            buildConfigField "boolean", "IS_REACT_NATIVE_DEV_SUPPORT", "false"
             proguardFiles getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro"
         }
     }
