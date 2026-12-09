@@ -104,8 +104,12 @@ jobs:
           ./gradlew --no-daemon :app:assembleRelease -PreactNativeArchitectures=x86_64 2>&1 \
             | tee ../artifacts/android-x86_64-smoke-build.log
           cd ..
+          keytool -genkeypair -keystore "$RUNNER_TEMP/masroofi-smoke.keystore" \
+            -storepass android -keypass android -alias masroofi-smoke \
+            -keyalg RSA -keysize 2048 -validity 365 \
+            -dname "CN=Masroofi CI Smoke Test,O=CI,C=US" -noprompt
           "$ANDROID_HOME/build-tools/36.0.0/apksigner" sign \
-            --ks "$HOME/.android/debug.keystore" \
+            --ks "$RUNNER_TEMP/masroofi-smoke.keystore" --ks-key-alias masroofi-smoke \
             --ks-pass pass:android --key-pass pass:android \
             --out artifacts/apks/app-release-x86_64-smoke.apk \
             android/app/build/outputs/apk/release/app-release-unsigned.apk
