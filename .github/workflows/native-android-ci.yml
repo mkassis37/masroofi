@@ -94,23 +94,27 @@ jobs:
           cd android && ./gradlew --no-daemon :app:assembleDebug :app:assembleRelease 2>&1
           | tee ../artifacts/android-build.log
 
-      - name: Save standard Debug APK and build x86_64 emulator APK
+      - name: Save standard APKs and build x86_64 emulator APK
         shell: bash
         run: |
           set -euo pipefail
           mkdir -p artifacts/apks
-          cp android/app/build/outputs/apk/debug/app-debug.apk artifacts/apks/app-debug-arm64-and-armv7.apk
+          cp android/app/build/outputs/apk/release/app-release-unsigned.apk artifacts/apks/app-release-unsigned-arm64-and-armv7.apk
           cd android
-          ./gradlew --no-daemon :app:assembleDebug -PreactNativeArchitectures=x86_64 2>&1 \
+          ./gradlew --no-daemon :app:assembleRelease -PreactNativeArchitectures=x86_64 2>&1 \
             | tee ../artifacts/android-x86_64-smoke-build.log
           cd ..
-          cp android/app/build/outputs/apk/debug/app-debug.apk artifacts/apks/app-debug-x86_64-smoke.apk
+          "$ANDROID_HOME/build-tools/36.0.0/apksigner" sign \
+            --ks "$HOME/.android/debug.keystore" \
+            --ks-pass pass:android --key-pass pass:android \
+            --out artifacts/apks/app-release-x86_64-smoke.apk \
+            android/app/build/outputs/apk/release/app-release-unsigned.apk
 
       - name: Check APK and ELF 16 KB alignment
-        run: bash scripts/check-android-16kb.sh android/app/build/outputs/apk/release/app-release-unsigned.apk artifacts/android-16kb-report.txt
+        run: bash scripts/check-android-16kb.sh artifacts/apks/app-release-unsigned-arm64-and-armv7.apk artifacts/android-16kb-report.txt
 
       - name: Check x86_64 smoke APK 16 KB alignment
-        run: bash scripts/check-android-16kb.sh artifacts/apks/app-debug-x86_64-smoke.apk artifacts/android-16kb-x86_64-report.txt
+        run: bash scripts/check-android-16kb.sh artifacts/apks/app-release-x86_64-smoke.apk artifacts/android-16kb-x86_64-report.txt
 
       - name: Enable KVM for Android Emulator
         run: |
@@ -126,7 +130,7 @@ jobs:
           arch: x86_64
           profile: pixel_7_pro
           emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none
-          script: bash scripts/smoke-test-android-16kb.sh artifacts/apks/app-debug-x86_64-smoke.apk artifacts/android-16kb-emulator-smoke.log
+          script: bash scripts/smoke-test-android-16kb.sh artifacts/apks/app-release-x86_64-smoke.apk artifacts/android-16kb-emulator-smoke.log
 
       - name: Record APK checksums
         if: always()

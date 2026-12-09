@@ -1,9 +1,9 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-APK="${1:?Usage: bash scripts/smoke-test-android-16kb.sh <x86_64-debug-apk> [report-file]}"
+APK="${1:?Usage: bash scripts/smoke-test-android-16kb.sh <signed-x86_64-release-apk> [report-file]}"
 REPORT="${2:-artifacts/android-16kb-emulator-smoke.log}"
-PACKAGE="${ANDROID_TEST_PACKAGE:-com.app.myfinancetracker.debug}"
+PACKAGE="${ANDROID_TEST_PACKAGE:-com.app.myfinancetracker}"
 
 mkdir -p "$(dirname "$REPORT")"
 : > "$REPORT"
@@ -13,6 +13,16 @@ fail() {
 }
 [[ -f "$APK" ]] || fail "APK not found: $APK"
 command -v adb >/dev/null 2>&1 || fail "adb is not available on PATH"
+
+LOGCAT_FILE="$(mktemp)"
+trap 'rm -f "$LOGCAT_FILE"' EXIT
+capture_diagnostics() {
+  adb logcat -d > "$LOGCAT_FILE" 2>/dev/null || true
+  printf '\nRecent Android logcat:\n' | tee -a "$REPORT"
+  tail -n 200 "$LOGCAT_FILE" | tee -a "$REPORT"
+  printf '\nActivity stack:\n' | tee -a "$REPORT"
+  adb shell dumpsys activity activities 2>&1 | tail -n 80 | tee -a "$REPORT" || true
+}
 
 printf 'Android 16 KB emulator smoke test\nAPK: %s\nPackage: %s\n' "$APK" "$PACKAGE" | tee -a "$REPORT"
 PAGE_SIZE="$(adb shell getconf PAGE_SIZE | tr -d '\r' | tail -n 1)"
@@ -30,15 +40,20 @@ for attempt in $(seq 1 30); do
   fi
   sleep 1
 done
-[[ -n "$PROCESS_ID" ]] || fail "App process did not start after launcher intent"
-sleep 10
-PROCESS_ID="$(adb shell pidof "$PACKAGE" 2>/dev/null | tr -d '\r' || true)"
-[[ -n "$PROCESS_ID" ]] || fail "App process exited during the 10-second startup check"
+if [[ -z "$PROCESS_ID" ]]; then
+  capture_diagnostics
+  fail "App process did not start after launcher intent"
+fi
 
-LOGCAT_FILE="$(mktemp)"
-trap 'rm -f "$LOGCAT_FILE"' EXIT
+sleep 10
 adb logcat -d > "$LOGCAT_FILE"
+PROCESS_ID="$(adb shell pidof "$PACKAGE" 2>/dev/null | tr -d '\r' || true)"
+if [[ -z "$PROCESS_ID" ]]; then
+  capture_diagnostics
+  fail "App process exited during the 10-second startup check"
+fi
 if grep -E 'FATAL EXCEPTION|Fatal signal [0-9]+ \(' "$LOGCAT_FILE" >> "$REPORT"; then
+  capture_diagnostics
   fail "Android logcat contains a fatal Java or native crash"
 fi
 printf 'PASS: emulator reports 16384-byte pages; app installed, launched, and stayed alive for 10 seconds.\n' | tee -a "$REPORT"
