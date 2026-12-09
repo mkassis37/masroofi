@@ -18,7 +18,7 @@ class MainActivity : ReactActivity() {
         var appReady = false
         private const val TAG = "MasroofiStartup"
         private const val MIN_SPLASH_DURATION_MS = 3_000L
-        private const val STARTUP_TIMEOUT_MS = 15_000L
+        private const val STARTUP_TIMEOUT_MS = 7_000L
     }
 
     private val startupHandler = Handler(Looper.getMainLooper())
