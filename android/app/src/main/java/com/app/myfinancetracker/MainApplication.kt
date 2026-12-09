@@ -1,6 +1,10 @@
 package com.app.myfinancetracker
 
 import android.app.Application
+import android.util.Log
+import java.io.File
+import java.io.PrintWriter
+import java.io.StringWriter
 import com.facebook.react.PackageList
 import com.facebook.react.ReactApplication
 import com.facebook.react.ReactHost
@@ -29,8 +33,32 @@ class MainApplication : Application(), ReactApplication {
     override val reactHost: ReactHost
         get() = getDefaultReactHost(applicationContext, reactNativeHost)
 
+    private fun installCrashDiagnostics() {
+        val previousHandler = Thread.getDefaultUncaughtExceptionHandler()
+        Thread.setDefaultUncaughtExceptionHandler { thread, error ->
+            try {
+                val trace = StringWriter().also { writer ->
+                    error.printStackTrace(PrintWriter(writer))
+                }.toString()
+                File(filesDir, CRASH_REPORT_FILE).writeText(
+                    "Thread: ${thread.name}\nTime: ${System.currentTimeMillis()}\n\n$trace",
+                )
+                Log.e("MasroofiCrash", "Uncaught exception saved for next launch", error)
+            } catch (writeError: Exception) {
+                Log.e("MasroofiCrash", "Could not save crash report", writeError)
+            } finally {
+                previousHandler?.uncaughtException(thread, error)
+            }
+        }
+    }
+
+    companion object {
+        const val CRASH_REPORT_FILE = "masroofi-last-crash.txt"
+    }
+
     override fun onCreate() {
         super.onCreate()
+        installCrashDiagnostics()
         SoLoader.init(this, OpenSourceMergedSoMapping)
         if (BuildConfig.IS_NEW_ARCHITECTURE_ENABLED) load()
     }
