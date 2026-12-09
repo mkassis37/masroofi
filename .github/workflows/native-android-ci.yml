@@ -98,24 +98,39 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          APK_PATH="android/app/build/outputs/apk/phoneDebug/app-phone-debug.apk"
-          test -s "$APK_PATH"
+          APK_PATH="$(find android/app/build/outputs/apk/phoneDebug -type f -name '*.apk' -print -quit)"
+          if [[ -z "$APK_PATH" || ! -s "$APK_PATH" ]]; then
+            echo "::error::Standalone phone APK was not found or is empty."
+            find android/app/build/outputs/apk -maxdepth 4 -type f -print || true
+            exit 1
+          fi
+
           BUNDLE_ENTRY="$(unzip -Z1 "$APK_PATH" | grep -E '^assets/index[.]android[.]bundle([.]hbc)?$' | head -n 1 || true)"
           if [[ -z "$BUNDLE_ENTRY" ]]; then
             echo "::error::The standalone APK does not contain assets/index.android.bundle (or its Hermes bytecode form)."
             echo "APK asset entries:"
-            unzip -Z1 "$APK_PATH" | grep '^assets/' | head -n 80 || true
+            unzip -Z1 "$APK_PATH" | grep '^assets/' | head -n 120 || true
             exit 1
           fi
+
           BUNDLE_SIZE="$(unzip -p "$APK_PATH" "$BUNDLE_ENTRY" | wc -c | tr -d ' ')"
           if [[ "$BUNDLE_SIZE" -lt 1024 ]]; then
             echo "::error::Embedded JavaScript bundle is unexpectedly small ($BUNDLE_SIZE bytes)."
             exit 1
           fi
+
+          AAPT="$ANDROID_HOME/build-tools/36.0.0/aapt"
+          PACKAGE_ID="$("$AAPT" dump badging "$APK_PATH" | sed -n "s/^package: name='\\([^']*\\)'.*/\\1/p" | head -n 1)"
+          if [[ "$PACKAGE_ID" != "com.app.myfinancetracker.phone" ]]; then
+            echo "::error::Unexpected test APK application ID: $PACKAGE_ID"
+            exit 1
+          fi
+
           mkdir -p artifacts/apks
           cp "$APK_PATH" artifacts/apks/masroofi-phone-debug.apk
           {
             echo "APK: $APK_PATH"
+            echo "Package ID: $PACKAGE_ID"
             echo "Embedded JavaScript entry: $BUNDLE_ENTRY"
             echo "Embedded JavaScript bytes: $BUNDLE_SIZE"
           } | tee artifacts/apk-content-verification.txt
