@@ -266,8 +266,9 @@
 - [x] تشغيل `corepack pnpm@9.12.0 install --frozen-lockfile` وTypeScript وESLint وفاحص التبعيات.
 - [x] اجتاز Metro Android bundle وأنتج 19 ملف أصل؛ نجح React Native CLI config مع 7 اعتماديات autolink.
 - [x] اجتازت 26 اختباراً، وبقي اختبار تسجيل الخروج واحداً متخطياً؛ نجح تحليل YAML و`git diff --check`.
-- [ ] دفع commits إلى فرع `migration/no-expo-native-transition-20261208` ومتابعة GitHub Actions.
-- [ ] تحقق CI من Debug APK وRelease APK وتوافق 16 KB؛ لم تتوفر Android SDK أو `adb` في بيئة التطوير المحلية.
+- [x] دفع commits الترحيل والإصلاحات إلى `migration/no-expo-native-transition-20261208` دون تعديل `main` أو دمج PR.
+- [x] اجتاز GitHub Actions رقم 48238750142 تثبيت lockfile وTypeScript والاختبارات وESLint وMetro وبناء Debug/Release وفحص ZIP وELF لصفحات 16 KB.
+- [x] تحديث `docs/native-migration-inventory.md` بنتائج Actions وروابط الفرع والـcommits والـAPK والتقرير والبصمات.
 - [ ] اختبار التدفقات الأصلية على جهاز Android أو محاكي.
 - [ ] تشفير نسخ الحساب السحابية من جهة التطبيق؛ النسخ الحالية تُرفع كـJSON غير مشفر وتظهر موافقة قبل الرفع.
 - [ ] تحديد مزود واستضافة ومفاتيح OTA ثم تطبيق بديل واختباره؛ فاحص APK لا ينفذ تحديث JavaScript أثناء التشغيل.
