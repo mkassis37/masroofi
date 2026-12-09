@@ -1,5 +1,5 @@
 import "react-native-gesture-handler";
-import "@/global.css";
+import "./global.css";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { ActivityIndicator, Platform, StatusBar, Text, View, useColorScheme } from "react-native";
 import { NavigationContainer, type LinkingOptions } from "@react-navigation/native";
@@ -18,6 +18,7 @@ import { CloudPreferencesSync } from "@/components/cloud-preferences-sync";
 import { UpdateChecker } from "@/components/update-checker";
 import { HapticTab } from "@/components/haptic-tab";
 import { IconSymbol } from "@/components/ui/icon-symbol";
+import { nativeBridge } from "@/lib/native-bridge";
 import { useColors } from "@/hooks/use-colors";
 import { useI18n } from "@/lib/i18n";
 import { trpc, createTRPCClient } from "@/lib/trpc";
@@ -103,6 +104,11 @@ function AppReadyGate({ children }: { children: React.ReactNode }) {
   const { hydrated, language } = useAppPreferences();
   const { loading } = useFinance();
   const colors = useColors();
+  useEffect(() => {
+    if (Platform.OS === "android" && hydrated && !loading) {
+      void nativeBridge.markAppReady().catch(() => undefined);
+    }
+  }, [hydrated, loading]);
   if (!hydrated || loading) {
     return <View style={{ flex: 1, alignItems: "center", justifyContent: "center", backgroundColor: colors.background }}>
       <ActivityIndicator size="large" color={colors.tint} />

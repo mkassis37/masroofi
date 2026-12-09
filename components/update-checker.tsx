@@ -1,11 +1,11 @@
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Alert, AppState, Linking, Platform } from "react-native";
 import { useI18n } from "@/lib/i18n";
 import { useAppPreferences } from "@/lib/app-preferences";
 import { fetchLatestRelease, getAvailableUpdate, type AvailableUpdate } from "@/lib/github-releases";
+import { nativeBridge } from "@/lib/native-bridge";
 
 const CHECK_INTERVAL_MS = 12 * 60 * 60 * 1000;
-const INSTALLED_VERSION = "2.0.2";
 
 async function openUpdateLink(update: AvailableUpdate) {
   await Linking.openURL(update.downloadUrl ?? update.releaseUrl);
@@ -14,9 +14,19 @@ async function openUpdateLink(update: AvailableUpdate) {
 export function UpdateChecker() {
   const { language } = useI18n();
   const { autoGitHubChecks } = useAppPreferences();
+  const [installedVersion, setInstalledVersion] = useState("2.0.2");
   const lastCheckAt = useRef(0);
   const isChecking = useRef(false);
   const alertedVersion = useRef<string | null>(null);
+
+  useEffect(() => {
+    if (Platform.OS !== "android") return;
+    let active = true;
+    void nativeBridge.getAppVersion().then((version) => {
+      if (active) setInstalledVersion(version);
+    }).catch(() => undefined);
+    return () => { active = false; };
+  }, []);
 
   useEffect(() => {
     const checkForUpdate = async () => {
@@ -26,7 +36,7 @@ export function UpdateChecker() {
       try {
         const release = await fetchLatestRelease();
         lastCheckAt.current = Date.now();
-        const update = getAvailableUpdate(release, INSTALLED_VERSION);
+        const update = getAvailableUpdate(release, installedVersion);
         if (!update || alertedVersion.current === update.version) return;
         alertedVersion.current = update.version;
         Alert.alert(
@@ -50,6 +60,6 @@ export function UpdateChecker() {
       if (state === "active") void checkForUpdate();
     });
     return () => subscription.remove();
-  }, [language, autoGitHubChecks]);
+  }, [language, autoGitHubChecks, installedVersion]);
   return null;
 }

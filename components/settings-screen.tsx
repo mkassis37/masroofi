@@ -23,6 +23,8 @@ import { useThemeContext } from "@/lib/theme-provider";
 import { localizedCurrencyName } from "@/lib/i18n";
 import { formatDigits } from "@/lib/number-format";
 import { CloudSync } from "@/components/cloud-sync";
+import { canUseDeviceAuthentication, getLockEnabled, setLockEnabled } from "@/components/app-lock";
+import { nativeBridge } from "@/lib/native-bridge";
 
 type Panel =
   | "accounts"
@@ -151,10 +153,12 @@ export default function SettingsScreen() {
     addCategory(categoryName, categoryColor, categoryIcon);
     setCategoryName("");
   };
-  const doBackup = async () => {
-    await createBackup();
-    markBackupComplete();
+  const doBackup = async (password: string) => {
+    const completed = await createBackup(password);
+    if (completed) markBackupComplete();
+    return completed;
   };
+  const doRestore = (password: string) => restoreBackup(password);
   const doRollover = () => {
     const year = Number(rolloverYearValue);
     if (!Number.isInteger(year) || year < 2000)
@@ -368,9 +372,8 @@ export default function SettingsScreen() {
               {panel === "backup" && (
                 <BackupPanel
                   onBackup={doBackup}
-                  onRestore={restoreBackup}
+                  onRestore={doRestore}
                   t={t}
-                  scale={scale}
                 />
               )}{" "}
               {panel === "rollover" && (
@@ -805,16 +808,83 @@ function CurrencyPanel({ items, onSelect, query, setQuery, t, isEn }: any) {
     </View>
   );
 }
-function BackupPanel({ onBackup, onRestore, t }: any) {
+function BackupPanel({ onBackup, onRestore, t }: {
+  onBackup: (password: string) => Promise<boolean>;
+  onRestore: (password: string) => Promise<boolean>;
+  t: (ar: string, en: string) => string;
+}) {
+  const [password, setPassword] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [lockEnabled, setLockEnabledState] = useState(false);
+  const [lockSupported, setLockSupported] = useState(false);
+  useEffect(() => {
+    if (Platform.OS !== "android") return;
+    void Promise.all([getLockEnabled(), canUseDeviceAuthentication()])
+      .then(([enabled, supported]) => {
+        setLockEnabledState(enabled);
+        setLockSupported(supported);
+      })
+      .catch(() => setLockSupported(false));
+  }, []);
+
+  const toggleLock = async (enabled: boolean) => {
+    try {
+      if (!lockSupported) {
+        Alert.alert(t("المصادقة غير متاحة", "Authentication unavailable"), t("فعّل قفل الشاشة أو بصمة الجهاز أولاً.", "Set up a device screen lock or biometric first."));
+        return;
+      }
+      if (!(await nativeBridge.authenticate())) return;
+      await setLockEnabled(enabled);
+      setLockEnabledState(enabled);
+    } catch (error) {
+      Alert.alert(t("تعذر تحديث القفل", "Could not update app lock"), error instanceof Error ? error.message : String(error));
+    }
+  };
+
+  const runBackup = async (action: (password: string) => Promise<boolean>) => {
+    if (password.length < 8) {
+      Alert.alert(t("كلمة المرور قصيرة", "Password is too short"), t("استخدم ثمانية أحرف على الأقل.", "Use at least eight characters."));
+      return;
+    }
+    setBusy(true);
+    try {
+      const completed = await action(password);
+      if (!completed) {
+        Alert.alert(
+          t("لم تكتمل العملية", "Operation not completed"),
+          t("لم يتم اختيار ملف أو حفظه؛ بقيت البيانات الحالية كما هي.", "No file was selected or saved; your current data remains unchanged."),
+        );
+      }
+      setPassword("");
+    } finally {
+      setBusy(false);
+    }
+  };
+
   return (
     <View>
-      <Pressable onPress={onBackup} style={styles.primary}>
+      {Platform.OS === "android" && <View style={styles.switchRow}>
+        <Text style={styles.rowName}>{t("قفل التطبيق بالبصمة أو قفل الجهاز", "Lock with biometrics or device credential")}</Text>
+        <Switch value={lockEnabled} onValueChange={(value) => void toggleLock(value)} disabled={!lockSupported} trackColor={{ true: "#0F9B8E" }} />
+      </View>}
+      <Text style={styles.panelText}>{t("تُشفّر النسخ الجديدة بكلمة المرور. لنسخة JSON القديمة أدخل كلمة مرور جديدة؛ ستُستخدم لتشفير نسخة الأمان فقط، أما الملف القديم نفسه فغير مشفر.", "New backups are encrypted with your password. For an older JSON file, enter a new password; it protects only the safety copy, while the old file remains unencrypted.")}</Text>
+      <TextInput
+        value={password}
+        onChangeText={setPassword}
+        secureTextEntry
+        autoCapitalize="none"
+        autoCorrect={false}
+        placeholder={t("كلمة مرور النسخة أو نسخة الأمان (8 أحرف على الأقل)", "Backup or safety-copy password (8+ characters)")}
+        style={styles.input}
+      />
+      <Pressable disabled={busy} onPress={() => void runBackup(onBackup)} style={[styles.primary, busy && { opacity: 0.6 }]}>
         <Text style={styles.primaryText}>
-          {t("إنشاء ومشاركة نسخة يدوية", "Create manual backup")}
+          {busy ? t("جارٍ العمل…", "Working…") : t("إنشاء نسخة مشفرة", "Create encrypted backup")}
         </Text>
       </Pressable>
       <Pressable
-        onPress={onRestore}
+        disabled={busy}
+        onPress={() => void runBackup(onRestore)}
         style={[styles.primary, { backgroundColor: "#0F9B8E" }]}
       >
         <Text style={styles.primaryText}>

@@ -3,14 +3,15 @@
 # dependencies
 node_modules/
 
-# Expo
-.expo/
+# Build outputs
 dist/
 web-build/
-expo-env.d.ts
 
 # Native
 .kotlin/
+/android/.gradle/
+/android/build/
+/android/app/build/
 *.orig.*
 *.jks
 *.p8
@@ -31,6 +32,9 @@ yarn-error.*
 *.pem
 
 # local env files
+.env
+.env.*
+!.env.example
 .env*.local
 
 # typescript

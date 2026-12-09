@@ -1,5 +1,6 @@
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import React, {
+  useCallback,
   createContext,
   useContext,
   useEffect,
@@ -8,6 +9,9 @@ import React, {
   useState,
 } from "react";
 import { Alert, Platform, Share } from "react-native";
+import { encryptBackupPayload, decryptBackupPayload, isEncryptedBackupPayload } from "./backup-crypto";
+import { BACKUP_VERSION, isValidBackup } from "./backup-validation";
+import { chooseEncryptedBackupFile, saveEncryptedBackupFile, writeEncryptedSafetyBackup } from "./backup-files";
 import {
   calculateAccountBalances,
   calculateAccountBalancesByCurrency,
@@ -105,10 +109,10 @@ type FinanceContextValue = {
     currencyCode?: string,
   ) => void;
   exportEntries: (items?: FinancialEntry[]) => Promise<void>;
-  createBackup: () => Promise<void>;
-  restoreBackup: () => Promise<void>;
+  createBackup: (password: string) => Promise<boolean>;
+  restoreBackup: (password: string) => Promise<boolean>;
   getBackupPayload: () => string;
-  restorePayload: (payload: string) => boolean;
+  restorePayload: (payload: string, safetyPassword: string) => Promise<boolean>;
   currency: Currency;
   setCurrency: (code: string) => void;
   addCategory: (name: string, color: string, icon: string) => void;
@@ -118,7 +122,6 @@ type FinanceContextValue = {
 };
 
 const STORAGE_KEY = "masroofi-finance-v1";
-const BACKUP_VERSION = 2;
 const defaultBank = (): FinancialAccount => ({
   id: "bank",
   name: "البنك",
@@ -170,7 +173,9 @@ function normalizeEntry(
 }
 
 function isValidDate(value: string) {
-  return /^\d{4}-\d{2}-\d{2}$/.test(value);
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(value)) return false;
+  const parsed = new Date(`${value}T00:00:00.000Z`);
+  return Number.isFinite(parsed.getTime()) && parsed.toISOString().slice(0, 10) === value;
 }
 
 function isValidAmount(value: number) {
@@ -207,65 +212,12 @@ function accountLabel(
 }
 const FinanceContext = createContext<FinanceContextValue | null>(null);
 
-function isValidBackup(value: unknown): value is {
-  entries: FinancialEntry[];
-  accounts: FinancialAccount[];
-  categories?: ExpenseCategory[];
-  currencyCode?: string;
-  yearlyRollovers?: YearRollover[];
-} {
-  if (!value || typeof value !== "object") return false;
-  const candidate = value as {
-    entries?: unknown;
-    accounts?: unknown;
-    currencyCode?: unknown;
-    yearlyRollovers?: unknown;
-  };
-  if (!Array.isArray(candidate.entries) || !Array.isArray(candidate.accounts))
-    return false;
-  if (
-    candidate.currencyCode !== undefined &&
-    typeof candidate.currencyCode !== "string"
-  )
-    return false;
-  return (
-    candidate.entries.every((entry) => {
-      if (!entry || typeof entry !== "object") return false;
-      const item = entry as Partial<FinancialEntry>;
-      return (
-        typeof item.id === "string" &&
-        ["debit", "credit", "transfer"].includes(item.type ?? "") &&
-        Number.isFinite(Number(item.amount)) &&
-        Number(item.amount) > 0 &&
-        typeof item.note === "string" &&
-        /^\d{4}-\d{2}-\d{2}$/.test(item.date ?? "") &&
-        (item.currencyCode === undefined ||
-          typeof item.currencyCode === "string")
-      );
-    }) &&
-    candidate.accounts.every((account) => {
-      if (!account || typeof account !== "object") return false;
-      const item = account as Partial<FinancialAccount>;
-      return (
-        typeof item.id === "string" &&
-        typeof item.name === "string" &&
-        ["cash", "bank"].includes(item.kind ?? "") &&
-        Number.isFinite(Number(item.openingBalance)) &&
-        (item.openingBalances === undefined ||
-          (typeof item.openingBalances === "object" &&
-            Object.values(item.openingBalances).every((amount) =>
-              Number.isFinite(Number(amount)),
-            )))
-      );
-    })
-  );
-}
-
 export function FinanceProvider({ children }: { children: React.ReactNode }) {
   const {
     language,
     numberStyle,
     updatedAt: preferencesUpdatedAt,
+    applySyncedPreferences,
   } = useAppPreferences();
   const t = (ar: string, en?: string) => translate(ar, language, en);
   const [entries, setEntries] = useState<FinancialEntry[]>([]);
@@ -431,6 +383,32 @@ export function FinanceProvider({ children }: { children: React.ReactNode }) {
     0,
   );
   const totalBalance = cashBalance + bankBalance;
+
+  const persistRestoredLedger = useCallback(async (
+    restoredEntries: FinancialEntry[],
+    restoredAccounts: FinancialAccount[],
+    restoredCategories: ExpenseCategory[],
+    restoredCurrencyCode: string,
+    restoredYearlyRollovers: YearRollover[],
+  ) => {
+    const payload = JSON.stringify({
+      entries: restoredEntries,
+      accounts: restoredAccounts,
+      categories: restoredCategories,
+      currencyCode: restoredCurrencyCode,
+      yearlyRollovers: restoredYearlyRollovers,
+    });
+    const write = writeQueueRef.current
+      .catch(() => undefined)
+      .then(() => AsyncStorage.setItem(STORAGE_KEY, payload));
+    writeQueueRef.current = write;
+    await write;
+    setEntries(restoredEntries);
+    setAccounts(restoredAccounts);
+    setCategories(restoredCategories);
+    setCurrencyCode(restoredCurrencyCode);
+    setYearlyRollovers(restoredYearlyRollovers);
+  }, []);
 
   const value = useMemo<FinanceContextValue>(
     () => ({
@@ -740,7 +718,7 @@ export function FinanceProvider({ children }: { children: React.ReactNode }) {
             updatedAt: preferencesUpdatedAt,
           },
         }),
-      restorePayload: (text) => {
+      restorePayload: async (text, safetyPassword) => {
         try {
           const parsed = JSON.parse(text) as unknown;
           if (!isValidBackup(parsed)) return false;
@@ -750,50 +728,142 @@ export function FinanceProvider({ children }: { children: React.ReactNode }) {
             categories?: ExpenseCategory[];
             currencyCode?: string;
             yearlyRollovers?: YearRollover[];
+            preferences?: { language?: "ar" | "en"; numberStyle?: "arabic-indic" | "western"; updatedAt?: number };
           };
           const restoredCurrency = backup.currencyCode ?? DEFAULT_CURRENCY.code;
-          setEntries(
-            backup.entries.map((entry) =>
-              normalizeEntry(entry, restoredCurrency),
-            ),
-          );
-          setAccounts(
-            backup.accounts.map((account) =>
-              normalizeAccount(account, restoredCurrency),
-            ),
-          );
-          setCategories(
+          const current = JSON.stringify({
+            schemaVersion: BACKUP_VERSION,
+            exportedAt: new Date().toISOString(),
+            entries,
+            accounts,
+            categories,
+            currencyCode,
+            yearlyRollovers,
+            preferences: { language, numberStyle, updatedAt: preferencesUpdatedAt },
+          });
+          await writeEncryptedSafetyBackup(await encryptBackupPayload(current, safetyPassword));
+          await persistRestoredLedger(
+            backup.entries.map((entry) => normalizeEntry(entry, restoredCurrency)),
+            backup.accounts.map((account) => normalizeAccount(account, restoredCurrency)),
             backup.categories?.length ? backup.categories : DEFAULT_CATEGORIES,
+            restoredCurrency,
+            backup.yearlyRollovers ?? [],
           );
-          setCurrencyCode(restoredCurrency);
-          setYearlyRollovers(backup.yearlyRollovers ?? []);
+          if (backup.preferences) {
+            applySyncedPreferences(
+              backup.preferences.language ?? language,
+              backup.preferences.numberStyle ?? numberStyle,
+              backup.preferences.updatedAt ?? Date.now(),
+            );
+          }
           return true;
         } catch {
           return false;
         }
       },
-      createBackup: async () => {
-        const payload = JSON.stringify({ schemaVersion: BACKUP_VERSION, exportedAt: new Date().toISOString(), entries, accounts, categories, currencyCode, yearlyRollovers, preferences: { language, numberStyle, updatedAt: preferencesUpdatedAt } }, null, 2);
+      createBackup: async (password) => {
+        const payload = JSON.stringify({
+          schemaVersion: BACKUP_VERSION,
+          exportedAt: new Date().toISOString(),
+          entries,
+          accounts,
+          categories,
+          currencyCode,
+          yearlyRollovers,
+          preferences: { language, numberStyle, updatedAt: preferencesUpdatedAt },
+        }, null, 2);
         try {
-          await Share.share({
-            title: t("نسخة مصروفي الاحتياطية", "Masroofi backup"),
-            message: payload,
-          });
-        } catch {
+          const encrypted = await encryptBackupPayload(payload, password);
+          const fileName = `masroofi-backup-${new Date().toISOString().slice(0, 10)}.json`;
+          const saved = await saveEncryptedBackupFile(encrypted, fileName);
+          if (saved) {
+            Alert.alert(t("تم إنشاء النسخة", "Backup created"), t("حُفظت نسخة مشفرة بكلمة المرور التي اخترتها.", "An encrypted backup was saved using your password."));
+          }
+          return saved;
+        } catch (error) {
           Alert.alert(
             t("تعذر إنشاء النسخة", "Backup failed"),
-            t("تعذر مشاركة بيانات النسخة الاحتياطية.", "Could not share the backup data."),
+            error instanceof Error ? error.message : String(error),
           );
+          return false;
         }
       },
-      restoreBackup: async () => {
-        Alert.alert(
-          t("الاستعادة غير متاحة مؤقتاً", "Restore temporarily unavailable"),
-          t(
-            "تم إيقاف استيراد ملفات النسخ مؤقتاً أثناء الانتقال إلى Android الأصلي. لا تحذف بيانات التطبيق أو ملف النسخة الاحتياطية.",
-            "Backup-file import is paused during the native migration. Do not clear app data or delete your backup file.",
-          ),
-        );
+      restoreBackup: async (password) => {
+        try {
+          const encrypted = await chooseEncryptedBackupFile();
+          if (!encrypted) return false;
+          const wasEncrypted = isEncryptedBackupPayload(encrypted);
+          const text = await decryptBackupPayload(encrypted, password);
+          const parsed = JSON.parse(text) as unknown;
+          if (!isValidBackup(parsed)) throw new Error(t("ملف النسخة غير صالح أو غير متوافق.", "The backup file is invalid or unsupported."));
+          return await new Promise<boolean>((resolve) => {
+            const restoreWarning = wasEncrypted
+              ? t("سيطلب مصروفي اختيار مكان لحفظ نسخة أمان مشفرة قبل الاستبدال. إذا ألغيت الحفظ فلن تتغير البيانات الحالية.", "Masroofi will ask where to save an encrypted safety copy before replacing data. Canceling the save leaves current data unchanged.")
+              : t("هذا ملف JSON قديم غير مشفر. كلمة المرور التي أدخلتها ستُستخدم لتشفير نسخة الأمان فقط؛ بيانات الملف نفسه غير محمية.", "This is an older unencrypted JSON file. The password you entered protects only the safety copy; the selected file itself is not encrypted.");
+            Alert.alert(
+              t("استبدال البيانات الحالية؟", "Replace current data?"),
+              restoreWarning,
+              [
+                { text: t("إلغاء", "Cancel"), style: "cancel", onPress: () => resolve(false) },
+                {
+                  text: t("استعادة", "Restore"),
+                  style: "destructive",
+                  onPress: () => {
+                    void (async () => {
+                      try {
+                        const current = JSON.stringify({
+                          schemaVersion: BACKUP_VERSION,
+                          exportedAt: new Date().toISOString(),
+                          entries,
+                          accounts,
+                          categories,
+                          currencyCode,
+                          yearlyRollovers,
+                          preferences: { language, numberStyle, updatedAt: preferencesUpdatedAt },
+                        });
+                        await writeEncryptedSafetyBackup(await encryptBackupPayload(current, password));
+                        const backup = parsed as {
+                          entries: FinancialEntry[];
+                          accounts: FinancialAccount[];
+                          categories?: ExpenseCategory[];
+                          currencyCode?: string;
+                          yearlyRollovers?: YearRollover[];
+                          preferences?: { language?: "ar" | "en"; numberStyle?: "arabic-indic" | "western"; updatedAt?: number };
+                        };
+                        const restoredCurrency = backup.currencyCode ?? DEFAULT_CURRENCY.code;
+                        await persistRestoredLedger(
+                          backup.entries.map((entry) => normalizeEntry(entry, restoredCurrency)),
+                          backup.accounts.map((account) => normalizeAccount(account, restoredCurrency)),
+                          backup.categories?.length ? backup.categories : DEFAULT_CATEGORIES,
+                          restoredCurrency,
+                          backup.yearlyRollovers ?? [],
+                        );
+                        if (backup.preferences) {
+                          applySyncedPreferences(
+                            backup.preferences.language ?? language,
+                            backup.preferences.numberStyle ?? numberStyle,
+                            backup.preferences.updatedAt ?? Date.now(),
+                          );
+                        }
+                        Alert.alert(t("تمت الاستعادة", "Restore complete"), wasEncrypted
+                          ? t("أُعيد تحميل البيانات من النسخة المشفرة.", "Data was restored from the encrypted backup.")
+                          : t("أُعيد تحميل البيانات من نسخة JSON القديمة غير المشفرة.", "Data was restored from the older unencrypted JSON backup."));
+                        resolve(true);
+                      } catch (error) {
+                        Alert.alert(t("تعذرت الاستعادة", "Restore failed"), error instanceof Error ? error.message : String(error));
+                        resolve(false);
+                      }
+                    })();
+                  },
+                },
+              ],
+              { cancelable: false },
+            );
+          });
+        } catch (error) {
+          Alert.alert(t("تعذرت قراءة النسخة", "Could not read backup"), error instanceof Error ? error.message : String(error));
+          return false;
+        }
       },
     }),
     [
@@ -813,6 +883,8 @@ export function FinanceProvider({ children }: { children: React.ReactNode }) {
       language,
       numberStyle,
       preferencesUpdatedAt,
+      applySyncedPreferences,
+      persistRestoredLedger,
     ],
   );
 

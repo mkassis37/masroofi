@@ -1,4 +1,6 @@
 import { Platform } from "react-native";
+import AsyncStorage from "@react-native-async-storage/async-storage";
+import { nativeBridge } from "@/lib/native-bridge";
 import { USER_INFO_KEY } from "@/constants/oauth";
 
 export type User = {
@@ -10,19 +12,20 @@ export type User = {
   lastSignedIn: Date;
 };
 
-// Cloud sign-in persistence is deliberately disabled until a Keystore-backed
-// credential adapter is installed. Never downgrade session tokens to AsyncStorage.
-let sessionToken: string | null = null;
-let userInfo: User | null = null;
+const USER_INFO_STORAGE_KEY = "masroofi-user-info-v1";
+let fallbackSessionToken: string | null = null;
 
 export async function getSessionToken(): Promise<string | null> {
-  return Platform.OS === "web" ? null : sessionToken;
+  if (Platform.OS === "android") return nativeBridge.getSessionToken();
+  return Platform.OS === "web" ? null : fallbackSessionToken;
 }
 export async function setSessionToken(token: string): Promise<void> {
-  if (Platform.OS !== "web") sessionToken = token;
+  if (Platform.OS === "android") return nativeBridge.setSessionToken(token);
+  if (Platform.OS !== "web") fallbackSessionToken = token;
 }
 export async function removeSessionToken(): Promise<void> {
-  sessionToken = null;
+  fallbackSessionToken = null;
+  if (Platform.OS === "android") await nativeBridge.removeSessionToken();
 }
 export async function getUserInfo(): Promise<User | null> {
   if (Platform.OS === "web") {
@@ -31,16 +34,19 @@ export async function getUserInfo(): Promise<User | null> {
       return raw ? JSON.parse(raw) as User : null;
     } catch { return null; }
   }
-  return userInfo;
+  try {
+    const raw = await AsyncStorage.getItem(USER_INFO_STORAGE_KEY);
+    return raw ? JSON.parse(raw) as User : null;
+  } catch { return null; }
 }
 export async function setUserInfo(user: User): Promise<void> {
   if (Platform.OS === "web") {
     window.localStorage.setItem(USER_INFO_KEY, JSON.stringify(user));
     return;
   }
-  userInfo = user;
+  await AsyncStorage.setItem(USER_INFO_STORAGE_KEY, JSON.stringify(user));
 }
 export async function clearUserInfo(): Promise<void> {
-  userInfo = null;
   if (Platform.OS === "web") window.localStorage.removeItem(USER_INFO_KEY);
+  else await AsyncStorage.removeItem(USER_INFO_STORAGE_KEY);
 }

@@ -71,8 +71,17 @@ export default function HomeScreen() {
   const { cashBalance, bankBalance, totalBalance, entries, accounts, bankAccounts, accountBalances, currency, currencyTotals, createBackup } = useFinance();
   const { lastBackupAt, reminderDays, markBackupComplete, snoozeBackupReminder } = useAppPreferences();
   const { t, language, numberStyle } = useI18n();
+  const [backupDialogVisible, setBackupDialogVisible] = useState(false);
+  const [backupPassword, setBackupPassword] = useState("");
   const showBackupReminder = shouldShowBackupReminder(lastBackupAt, reminderDays);
-  const handleBackup = async () => { await createBackup(); markBackupComplete(); };
+  const handleBackup = () => setBackupDialogVisible(true);
+  const submitBackup = async () => {
+    if (backupPassword.length < 8) return Alert.alert(t("كلمة المرور قصيرة", "Password too short"), t("استخدم ثمانية أحرف على الأقل.", "Use at least eight characters."));
+    const completed = await createBackup(backupPassword);
+    if (completed) markBackupComplete();
+    setBackupPassword("");
+    setBackupDialogVisible(false);
+  };
   const money = (value: number): string => formatMoney(value, currency.symbol, language, numberStyle);
   const [showAdd, setShowAdd] = useState(false);
   const [showTransfer, setShowTransfer] = useState(false);
@@ -88,6 +97,16 @@ export default function HomeScreen() {
       <View style={styles.sectionHeader}><Text style={styles.sectionTitle}>{t("آخر العمليات")}</Text><Text style={styles.count}>{entries.length} {t("عملية")}</Text></View>
       {entries.length === 0 ? <View style={styles.empty}><Text style={styles.emptyIcon}>دفتر</Text><Text style={styles.emptyTitle}>{t("لا توجد عمليات بعد")}</Text><Text style={styles.emptyText}>{t("ابدأ بتسجيل أول دخل أو مصروف لتظهر الأرصدة هنا.")}</Text></View> : entries.slice(0, 5).map((entry) => <View key={entry.id} style={styles.transaction}><View style={[styles.dot, { backgroundColor: entry.type === "debit" ? "#0F9B8E" : "#D95D55" }]} /><View style={styles.transactionInfo}><Text style={styles.transactionNote}>{entry.note}</Text><Text style={styles.transactionMeta}>{formatDate(entry.date, language, numberStyle)} · {accounts.find((account) => account.id === (entry.accountId ?? entry.account))?.name ?? (entry.account === "cash" ? "نقدي" : "بنكي")}</Text></View><Text style={[styles.transactionAmount, { color: entry.type === "debit" ? "#0F9B8E" : "#D95D55" }]}>{entry.type === "debit" ? "+" : "-"}{money(entry.amount)}</Text></View>)}
     </ScrollView><EntryModal visible={showAdd} onClose={() => setShowAdd(false)} /><TransferModal visible={showTransfer} onClose={() => setShowTransfer(false)} />
+    <Modal visible={backupDialogVisible} transparent animationType="fade" onRequestClose={() => setBackupDialogVisible(false)}>
+      <View style={{ flex: 1, backgroundColor: "rgba(23,54,93,0.4)", justifyContent: "center", padding: 24 }}>
+        <View style={{ backgroundColor: "#FFFFFF", padding: 20, borderRadius: 18 }}>
+          <Text style={{ color: "#17365D", fontSize: 17, fontWeight: "800", textAlign: "right", marginBottom: 8 }}>{t("إنشاء نسخة مشفرة", "Create encrypted backup")}</Text>
+          <TextInput value={backupPassword} onChangeText={setBackupPassword} secureTextEntry autoCapitalize="none" autoCorrect={false} placeholder={t("كلمة المرور (8 أحرف على الأقل)", "Password (8+ characters)")} style={{ backgroundColor: "#F6F8FB", borderRadius: 10, padding: 12, textAlign: "right", marginVertical: 12 }} />
+          <Pressable onPress={() => void submitBackup()} style={{ backgroundColor: "#0F9B8E", padding: 13, borderRadius: 10, alignItems: "center" }}><Text style={{ color: "#FFFFFF", fontWeight: "800" }}>{t("حفظ النسخة", "Save backup")}</Text></Pressable>
+          <Pressable onPress={() => { setBackupPassword(""); setBackupDialogVisible(false); }} style={{ padding: 12, alignItems: "center" }}><Text style={{ color: "#667085" }}>{t("إلغاء", "Cancel")}</Text></Pressable>
+        </View>
+      </View>
+    </Modal>
   </ScreenContainer>;
 }
 

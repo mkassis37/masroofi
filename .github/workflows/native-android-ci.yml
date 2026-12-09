@@ -4,8 +4,9 @@ on:
   push:
     branches:
       - migration/no-expo-native-transition-20261208
-    paths-ignore:
-      - 'docs/**'
+  pull_request:
+    branches:
+      - main
   workflow_dispatch:
 
 permissions:
@@ -18,38 +19,97 @@ concurrency:
 jobs:
   validate-and-build:
     runs-on: ubuntu-latest
-    timeout-minutes: 45
+    timeout-minutes: 75
+    env:
+      MASROOFI_OAUTH_PORTAL_URL: ${{ vars.MASROOFI_OAUTH_PORTAL_URL }}
+      MASROOFI_OAUTH_SERVER_URL: ${{ vars.MASROOFI_OAUTH_SERVER_URL }}
+      MASROOFI_APP_ID: ${{ vars.MASROOFI_APP_ID }}
+      MASROOFI_OWNER_OPEN_ID: ${{ vars.MASROOFI_OWNER_OPEN_ID }}
+      MASROOFI_OWNER_NAME: ${{ vars.MASROOFI_OWNER_NAME }}
+      MASROOFI_API_BASE_URL: ${{ vars.MASROOFI_API_BASE_URL }}
+      MASROOFI_GOOGLE_DRIVE_CLIENT_ID: ${{ vars.MASROOFI_GOOGLE_DRIVE_CLIENT_ID }}
     steps:
       - uses: actions/checkout@v4
-      - uses: actions/setup-java@v4
+
+      - name: Set up Java 17
+        uses: actions/setup-java@v4
         with:
           distribution: temurin
           java-version: '17'
-      - uses: pnpm/action-setup@v4
+
+      - name: Set up pnpm
+        uses: pnpm/action-setup@v4
         with:
           version: 9.12.0
-      - uses: actions/setup-node@v4
+
+      - name: Set up Node.js 22
+        uses: actions/setup-node@v4
         with:
           node-version: '22'
           cache: pnpm
-      - name: Resolve lockfile after native dependency removal
-        run: pnpm install --lockfile-only --no-frozen-lockfile
-      - name: Frozen dependency install
+
+      - name: Install Android SDK, build tools, and NDK
+        uses: android-actions/setup-android@v3
+
+      - name: Install pinned Android packages
+        run: sdkmanager --install 'platform-tools' 'platforms;android-36' 'build-tools;36.0.0' 'ndk;28.2.13676358'
+
+      - name: Create CI report directory
+        run: mkdir -p artifacts
+
+      - name: Install dependencies from the committed lockfile
         run: pnpm install --frozen-lockfile
-      - name: Ensure no direct Expo dependencies remain
-        run: node -e 'const p=require("./package.json"); const all={...p.dependencies,...p.devDependencies}; const bad=Object.keys(all).filter(x=>x==="expo"||x.startsWith("expo-")||x.startsWith("@expo/")); if(bad.length){console.error(bad);process.exit(1)}'
-      - name: TypeScript
+
+      - name: Check the native dependency graph
+        run: node scripts/check-native-dependencies.mjs
+
+      - name: Capture React Native CLI configuration
+        run: pnpm exec react-native config > artifacts/react-native-config.json
+
+      - name: TypeScript check
         run: pnpm check
+
       - name: Unit tests
-        run: pnpm test
-      - name: Lint
-        run: pnpm lint
-      - name: Android debug APK
-        run: cd android && ./gradlew --no-daemon :app:assembleDebug
-      - name: Upload debug APK
+        shell: bash
+        run: set -o pipefail; pnpm test 2>&1 | tee artifacts/unit-tests.log
+
+      - name: ESLint
+        shell: bash
+        run: set -o pipefail; pnpm lint 2>&1 | tee artifacts/eslint.log
+
+      - name: Metro Android bundle
+        shell: bash
+        run: >-
+          set -o pipefail;
+          pnpm exec react-native bundle --platform android --dev false --entry-file index.js
+          --bundle-output artifacts/index.android.bundle
+          --assets-dest artifacts/metro-assets 2>&1 | tee artifacts/metro-bundle.log
+
+      - name: Build Android Debug and Release APKs
+        shell: bash
+        run: >-
+          set -o pipefail;
+          cd android && ./gradlew --no-daemon :app:assembleDebug :app:assembleRelease 2>&1
+          | tee ../artifacts/android-build.log
+
+      - name: Check APK and ELF 16 KB alignment
+        run: bash scripts/check-android-16kb.sh android/app/build/outputs/apk/release/app-release-unsigned.apk artifacts/android-16kb-report.txt
+
+      - name: Record APK checksums
+        if: always()
+        run: |
+          for apk in android/app/build/outputs/apk/debug/*.apk android/app/build/outputs/apk/release/*.apk; do
+            [ -f "$apk" ] && sha256sum "$apk"
+          done | tee artifacts/apk-sha256.txt
+
+      - name: Upload APKs, Metro bundle, and reports
+        if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: masroofi-native-debug-apk
-          path: android/app/build/outputs/apk/debug/app-debug.apk
-          if-no-files-found: error
+          name: masroofi-native-android-${{ github.run_number }}
+          path: |
+            android/app/build/outputs/apk/debug/*.apk
+            android/app/build/outputs/apk/release/*.apk
+            artifacts/**
+          if-no-files-found: warn
           retention-days: 14

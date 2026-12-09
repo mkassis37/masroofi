@@ -8,12 +8,12 @@ const timestamp = bundleId.split(".").pop()?.replace(/^t/, "") ?? "";
 const schemeFromBundleId = `manus${timestamp}`;
 
 const env = {
-  portal: process.env.EXPO_PUBLIC_OAUTH_PORTAL_URL ?? "",
-  server: process.env.EXPO_PUBLIC_OAUTH_SERVER_URL ?? "",
-  appId: process.env.EXPO_PUBLIC_APP_ID ?? "",
-  ownerId: process.env.EXPO_PUBLIC_OWNER_OPEN_ID ?? "",
-  ownerName: process.env.EXPO_PUBLIC_OWNER_NAME ?? "",
-  apiBaseUrl: process.env.EXPO_PUBLIC_API_BASE_URL ?? "",
+  portal: process.env.MASROOFI_OAUTH_PORTAL_URL ?? "",
+  server: process.env.MASROOFI_OAUTH_SERVER_URL ?? "",
+  appId: process.env.MASROOFI_APP_ID ?? "",
+  ownerId: process.env.MASROOFI_OWNER_OPEN_ID ?? "",
+  ownerName: process.env.MASROOFI_OWNER_NAME ?? "",
+  apiBaseUrl: process.env.MASROOFI_API_BASE_URL ?? "",
   deepLinkScheme: schemeFromBundleId,
 };
 

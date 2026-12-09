@@ -33,8 +33,8 @@ async function startServer() {
 
   // Only grant credentialed browser access to explicitly configured frontend origins.
   const configuredOrigins = [
-    process.env.EXPO_WEB_PREVIEW_URL,
-    process.env.EXPO_PACKAGER_PROXY_URL,
+    process.env.MASROOFI_WEB_PREVIEW_URL,
+    process.env.MASROOFI_METRO_PROXY_URL,
     ...(process.env.CORS_ALLOWED_ORIGINS ?? "").split(","),
   ]
     .filter((value): value is string => Boolean(value?.trim()))
