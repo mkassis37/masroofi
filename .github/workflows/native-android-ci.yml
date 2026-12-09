@@ -50,6 +50,8 @@ jobs:
 
       - name: Install Android SDK, build tools, and NDK
         uses: android-actions/setup-android@v3
+        with:
+          packages: platform-tools
 
       - name: Install pinned Android packages
         run: sdkmanager --install 'platform-tools' 'platforms;android-36' 'build-tools;36.0.0' 'ndk;28.2.13676358'
@@ -98,9 +100,9 @@ jobs:
       - name: Record APK checksums
         if: always()
         run: |
-          for apk in android/app/build/outputs/apk/debug/*.apk android/app/build/outputs/apk/release/*.apk; do
-            [ -f "$apk" ] && sha256sum "$apk"
-          done | tee artifacts/apk-sha256.txt
+          mkdir -p artifacts
+          find android/app/build/outputs/apk -type f -name '*.apk' -print0 2>/dev/null \
+            | xargs -0 -r sha256sum | tee artifacts/apk-sha256.txt
 
       - name: Upload APKs, Metro bundle, and reports
         if: always()
