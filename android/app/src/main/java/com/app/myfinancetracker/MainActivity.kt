@@ -5,6 +5,10 @@ import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
 import android.os.SystemClock
+import android.widget.ScrollView
+import android.widget.TextView
+import android.view.ViewGroup
+import android.content.res.ColorStateList
 import android.util.Log
 import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
 import com.facebook.react.ReactActivity
@@ -47,6 +51,36 @@ class MainActivity : ReactActivity() {
         }
         startupHandler.postDelayed(startupTimeout, STARTUP_TIMEOUT_MS)
         super.onCreate(savedInstanceState)
+        showPreviousCrashReportIfAvailable()
+    }
+
+    private fun showPreviousCrashReportIfAvailable() {
+        val reportFile = java.io.File(filesDir, MainApplication.CRASH_REPORT_FILE)
+        if (!reportFile.isFile) return
+        val report = runCatching { reportFile.readText() }.getOrNull().orEmpty()
+        if (report.isBlank()) return
+        startupHandler.postDelayed({
+            if (isFinishing || isDestroyed) return@postDelayed
+            val details = TextView(this).apply {
+                text = report.take(12_000)
+                textSize = 12f
+                setTextIsSelectable(true)
+                setPadding(32, 24, 32, 24)
+            }
+            val scroll = ScrollView(this).apply {
+                addView(details, ViewGroup.LayoutParams(
+                    ViewGroup.LayoutParams.MATCH_PARENT,
+                    ViewGroup.LayoutParams.WRAP_CONTENT,
+                ))
+            }
+            AlertDialog.Builder(this)
+                .setTitle("تم رصد سبب إغلاق مصروفي")
+                .setMessage("هذه تفاصيل الخطأ من المحاولة السابقة. أرسل صورة لهذه الرسالة حتى نحدد سبب الإغلاق بدقة.")
+                .setView(scroll)
+                .setPositiveButton("حسنًا") { _, _ -> reportFile.delete() }
+                .setCancelable(false)
+                .show()
+        }, 1_000L)
     }
 
     override fun onDestroy() {
