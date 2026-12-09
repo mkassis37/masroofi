@@ -120,9 +120,12 @@ function AppReadyGate({ children }: { children: React.ReactNode }) {
 
 function NavigationRoot() {
   const scheme = useColorScheme();
+  const { hydrated } = useAppPreferences();
+  const { loading } = useFinance();
+  const appReady = hydrated && !loading;
   return <>
-    <CloudPreferencesSync />
-    <UpdateChecker />
+    {appReady ? <CloudPreferencesSync /> : null}
+    {appReady ? <UpdateChecker /> : null}
     <AppReadyGate>
       <NavigationContainer linking={linking}>
         <Stack.Navigator initialRouteName="MainTabs" screenOptions={{ headerShown: false }}>
