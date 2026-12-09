@@ -65,6 +65,9 @@ export function AppLock({ children }: { children: ReactNode }) {
         lockedRef.current = isEnabled;
         setLocked(isEnabled);
         setReady(true);
+        void nativeBridge.markAppReady().catch((error) => {
+          console.error("Masroofi: native startup readiness could not be acknowledged", error);
+        });
         if (isEnabled) setTimeout(() => void requestAuthentication(), 250);
       })
       .catch((error) => {
@@ -74,6 +77,9 @@ export function AppLock({ children }: { children: ReactNode }) {
           lockedRef.current = true;
           setLocked(true);
           setReady(true);
+          void nativeBridge.markAppReady().catch((readyError) => {
+            console.error("Masroofi: native startup readiness could not be acknowledged", readyError);
+          });
           setTimeout(() => void requestAuthentication(), 250);
         }
       });
