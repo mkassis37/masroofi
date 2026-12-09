@@ -79,7 +79,7 @@ jobs:
         shell: bash
         run: set -o pipefail; pnpm lint 2>&1 | tee artifacts/eslint.log
 
-      - name: Metro Android bundle
+      - name: Metro Android bundle validation
         shell: bash
         run: >-
           set -o pipefail;
@@ -100,26 +100,7 @@ jobs:
           set -euo pipefail
           APK_PATH="android/app/build/outputs/apk/phoneDebug/app-phone-debug.apk"
           test -s "$APK_PATH"
-          BUNDLE_ENTRY="$(unzip -Z1 "$APK_PATH" | grep -E '^assets/index\\.android\\.bundle(\\.hbc)?
-      - name: Record APK checksums
-        if: always()
-        run: |
-          mkdir -p artifacts
-          find android/app/build/outputs/apk artifacts/apks -type f -name '*.apk' -print0 2>/dev/null \
-            | sort -zu | xargs -0 -r sha256sum | tee artifacts/apk-sha256.txt
-
-      - name: Upload APKs, Metro bundle, and reports
-        if: always()
-        uses: actions/upload-artifact@v4
-        with:
-          name: masroofi-native-android-${{ github.run_number }}
-          path: |
-            android/app/build/outputs/apk/debug/*.apk
-            android/app/build/outputs/apk/release/*.apk
-            artifacts/**
-          if-no-files-found: warn
-          retention-days: 14
- | head -n 1 || true)"
+          BUNDLE_ENTRY="$(unzip -Z1 "$APK_PATH" | grep -E '^assets/index[.]android[.]bundle([.]hbc)?$' | head -n 1 || true)"
           if [[ -z "$BUNDLE_ENTRY" ]]; then
             echo "::error::The standalone APK does not contain assets/index.android.bundle (or its Hermes bytecode form)."
             echo "APK asset entries:"
@@ -140,21 +121,13 @@ jobs:
           } | tee artifacts/apk-content-verification.txt
           sha256sum artifacts/apks/masroofi-phone-debug.apk | tee artifacts/apk-sha256.txt
 
-      - name: Record APK checksums
-        if: always()
-        run: |
-          mkdir -p artifacts
-          find android/app/build/outputs/apk artifacts/apks -type f -name '*.apk' -print0 2>/dev/null \
-            | sort -zu | xargs -0 -r sha256sum | tee artifacts/apk-sha256.txt
-
-      - name: Upload APKs, Metro bundle, and reports
+      - name: Upload standalone phone APK and reports
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: masroofi-native-android-${{ github.run_number }}
+          name: masroofi-phone-debug-${{ github.run_number }}
           path: |
-            android/app/build/outputs/apk/debug/*.apk
-            android/app/build/outputs/apk/release/*.apk
             artifacts/**
+            android/app/build/outputs/apk/phoneDebug/*.apk
           if-no-files-found: warn
           retention-days: 14
