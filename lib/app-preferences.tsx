@@ -51,8 +51,8 @@ const defaults: Preferences = {
   numberStyle: "arabic-indic",
   lastBackupAt: null,
   reminderDays: 30,
-  autoGitHubChecks: true,
-  autoOtaChecks: true,
+  autoGitHubChecks: false,
+  autoOtaChecks: false,
   ledgerSortDirection: "desc",
   updatedAt: 0,
 };
