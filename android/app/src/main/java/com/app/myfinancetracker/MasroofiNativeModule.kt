@@ -95,7 +95,7 @@ class MasroofiNativeModule(private val context: ReactApplicationContext) :
 
     @ReactMethod
     fun authenticate(promise: Promise) {
-        val activity = currentActivity as? FragmentActivity
+        val activity = context.currentActivity as? FragmentActivity
         if (activity == null) {
             promise.reject("NO_FRAGMENT_ACTIVITY", "No foreground FragmentActivity is available")
             return
@@ -316,7 +316,7 @@ class MasroofiNativeModule(private val context: ReactApplicationContext) :
             promise.reject("DOCUMENT_PICKER_BUSY", "Another file operation is already active")
             return
         }
-        val activity = currentActivity
+        val activity = context.currentActivity
         if (activity == null) {
             promise.reject("NO_ACTIVITY", "No foreground Android activity is available")
             return
