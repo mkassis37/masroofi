@@ -10,15 +10,15 @@ vi.mock("@/lib/native-bridge", () => ({
   nativeBridge: { createBackupFile },
 }));
 
-import { writeEncryptedSafetyBackup } from "../lib/backup-files";
+import { writeSafetyBackup } from "../lib/backup-files";
 
-describe("encrypted safety file creation", () => {
+describe("plain JSON safety file creation", () => {
   beforeEach(() => createBackupFile.mockReset());
 
   it("requires a SAF destination before allowing data replacement", async () => {
     createBackupFile.mockResolvedValue(null);
 
-    await expect(writeEncryptedSafetyBackup("encrypted-envelope"))
+    await expect(writeSafetyBackup('{"entries":[],"accounts":[]}'))
       .rejects.toThrow(/Existing data was not changed/);
   });
 
