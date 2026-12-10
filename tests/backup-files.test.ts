@@ -12,28 +12,30 @@ vi.mock("@/lib/native-bridge", () => ({
 
 import { writeSafetyBackup } from "../lib/backup-files";
 
+const jsonPayload = '{"entries":[],"accounts":[]}';
+
 describe("plain JSON safety file creation", () => {
   beforeEach(() => createBackupFile.mockReset());
 
   it("requires a SAF destination before allowing data replacement", async () => {
     createBackupFile.mockResolvedValue(null);
 
-    await expect(writeSafetyBackup('{"entries":[],"accounts":[]}'))
-      .rejects.toThrow(/Existing data was not changed/);
+    await expect(writeSafetyBackup(jsonPayload)).rejects.toThrow(
+      /Existing data was not changed/,
+    );
   });
 
-  it("saves the safety copy as a named recoverable file", async () => {
+  it("saves the readable JSON safety copy as a named file", async () => {
     createBackupFile.mockResolvedValue({
       uri: "content://provider/safety.json",
       mimeType: "application/json",
       fileName: "masroofi-safety-2026-12-09.json",
     });
 
-    await expect(writeSafetyBackup('{"entries":[],"accounts":[]}' )).resolves.toBeUndefined();
+    await expect(writeSafetyBackup(jsonPayload)).resolves.toBeUndefined();
     expect(createBackupFile).toHaveBeenCalledWith(
-      '{"entries":[],"accounts":[]} ',
-      '{"entries":[],"accounts":[]} ',
-      expect.stringMatching(/^masroofi-safety-\d{4}-\d{2}-\d{2}\.json$/),
+      jsonPayload,
+      expect.stringMatching(/^masroofi-safety-\\d{4}-\\d{2}-\\d{2}\\.json$/),
     );
   });
 });
