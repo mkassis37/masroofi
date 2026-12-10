@@ -10,6 +10,10 @@ import android.widget.TextView
 import android.view.ViewGroup
 import android.util.Log
 import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
+import com.facebook.react.ReactApplication
+import com.facebook.react.ReactHost
+import com.facebook.react.ReactInstanceEventListener
+import com.facebook.react.bridge.ReactContext
 import com.facebook.react.ReactActivity
 import com.facebook.react.ReactActivityDelegate
 import com.facebook.react.defaults.DefaultNewArchitectureEntryPoint.fabricEnabled
@@ -20,19 +24,36 @@ class MainActivity : ReactActivity() {
         @Volatile
         var appReady = false
         private const val TAG = "MasroofiStartup"
-        private const val MIN_SPLASH_DURATION_MS = 3_000L
-        private const val STARTUP_TIMEOUT_MS = 7_000L
+        private const val MIN_SPLASH_DURATION_MS = 1_200L
+        private const val STARTUP_TIMEOUT_MS = 30_000L
     }
 
     private val startupHandler = Handler(Looper.getMainLooper())
     private var splashStartedAt = 0L
+    private var observedReactHost: ReactHost? = null
+
+    private fun markReactReady() {
+        runOnUiThread {
+            appReady = true
+            startupHandler.removeCallbacks(startupTimeout)
+            observedReactHost?.removeReactInstanceEventListener(reactReadyListener)
+            Log.i(TAG, "React Native context initialized; releasing splash screen")
+        }
+    }
+
+    private val reactReadyListener = object : ReactInstanceEventListener {
+        override fun onReactContextInitialized(context: ReactContext) {
+            markReactReady()
+        }
+    }
+
     private val startupTimeout = Runnable {
         if (!appReady && !isFinishing) {
-            Log.e(TAG, "Application did not become ready within ${STARTUP_TIMEOUT_MS}ms")
+            Log.e(TAG, "React Native did not initialize within ${STARTUP_TIMEOUT_MS}ms")
             appReady = true
             AlertDialog.Builder(this)
                 .setTitle("تعذر تشغيل مصروفي")
-                .setMessage("حدثت مشكلة أثناء تجهيز التطبيق. أعد المحاولة. إذا استمرت المشكلة، أغلق التطبيق وأبلغنا بهذه الرسالة.")
+                .setMessage("لم يتمكن التطبيق من بدء محرك التشغيل. أعد المحاولة. إذا استمرت المشكلة، أرسل لنا صورة لهذه الرسالة.")
                 .setPositiveButton("إعادة المحاولة") { _, _ -> recreate() }
                 .setNegativeButton("إغلاق") { _, _ -> finish() }
                 .setCancelable(false)
@@ -48,6 +69,15 @@ class MainActivity : ReactActivity() {
         installSplashScreen().setKeepOnScreenCondition {
             !appReady || SystemClock.elapsedRealtime() - splashStartedAt < MIN_SPLASH_DURATION_MS
         }
+
+        // Observe ReactHost initialization. Without this callback appReady never became true,
+        // so the splash timed out even when the embedded JavaScript bundle was present.
+        observedReactHost = (application as ReactApplication).reactHost
+        observedReactHost?.addReactInstanceEventListener(reactReadyListener)
+        if (observedReactHost?.currentReactContext != null) {
+            markReactReady()
+        }
+
         startupHandler.postDelayed(startupTimeout, STARTUP_TIMEOUT_MS)
         super.onCreate(savedInstanceState)
         showPreviousCrashReportIfAvailable()
@@ -84,6 +114,7 @@ class MainActivity : ReactActivity() {
 
     override fun onDestroy() {
         startupHandler.removeCallbacks(startupTimeout)
+        observedReactHost?.removeReactInstanceEventListener(reactReadyListener)
         super.onDestroy()
     }
 
