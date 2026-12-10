@@ -275,7 +275,7 @@ export default function SettingsScreen() {
             scale={scale}
           />
           <SettingTile
-            title={t("عن مصروفي", "About Masroofi")
+            title={t("عن مصروفي", "About Masroofi")}
             subtitle={t("الإصدار واسم المصمم", "Version and designer")}
             icon="i"
             onPress={() => setPanel("about")}
