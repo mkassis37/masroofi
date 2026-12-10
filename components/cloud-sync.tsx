@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Alert, Modal, Pressable, StyleSheet, Text, TextInput, View } from "react-native";
+import { Alert, Modal, Pressable, StyleSheet, Text, View } from "react-native";
 
 import { useAuth } from "@/hooks/use-auth";
 import { startOAuthLogin } from "@/constants/oauth";
@@ -20,7 +20,6 @@ export function CloudSync() {
   const savePreferences = trpc.cloud.savePreferences.useMutation({ onSuccess: () => { cloudPreferences.refetch().catch(() => undefined); Alert.alert(t("تمت مزامنة الإعدادات", "Settings synced"), t("تم حفظ اللغة وشكل الأرقام في حسابك.", "Language and number style were saved to your account.")); }, onError: () => Alert.alert(t("تعذرت مزامنة الإعدادات", "Settings sync failed"), t("تحقق من الاتصال وحاول مرة أخرى.", "Check your connection and try again.")) });
   const [busy, setBusy] = useState(false);
   const [pendingCloudPayload, setPendingCloudPayload] = useState<string | null>(null);
-  const [safetyPassword, setSafetyPassword] = useState("");
   const [restoreBusy, setRestoreBusy] = useState(false);
   const upload = () => Alert.alert(
     t("تنبيه خصوصية", "Privacy notice"),
@@ -39,7 +38,7 @@ export function CloudSync() {
     if (!payload) return Alert.alert(t("لا توجد نسخة سحابية", "No cloud copy"), t("احفظ نسخة من هذا الجهاز أولًا.", "Save a copy from this device first."));
     Alert.alert(
       t("استعادة النسخة السحابية؟", "Restore cloud copy?"),
-      t("النسخة السحابية ليست مشفرة من جهة التطبيق. سيطلب التطبيق كلمة مرور لنسخة أمان مشفرة، ثم اختيار مكان حفظها قبل استبدال البيانات المحلية.", "The cloud copy is not encrypted by the app. Before replacing local data, the app will ask for a password and a location for an encrypted safety file."),
+      t("النسخة السحابية غير مشفرة من جهة التطبيق. قبل الاستعادة سيطلب منك التطبيق حفظ نسخة JSON عادية من بيانات هذا الجهاز.", "The cloud copy is not encrypted by the app. Before restoring it, the app will ask you to save a readable JSON safety copy of this device."),
       [
         { text: t("إلغاء", "Cancel"), style: "cancel" },
         { text: t("متابعة", "Continue"), onPress: () => setPendingCloudPayload(payload) },
@@ -49,21 +48,16 @@ export function CloudSync() {
   const closeRestore = () => {
     if (restoreBusy) return;
     setPendingCloudPayload(null);
-    setSafetyPassword("");
   };
   const restoreCloudCopy = async () => {
     if (!pendingCloudPayload) return;
-    if (safetyPassword.length < 8) {
-      Alert.alert(t("كلمة المرور قصيرة", "Password is too short"), t("استخدم ثمانية أحرف على الأقل.", "Use at least eight characters."));
-      return;
-    }
     setRestoreBusy(true);
     const restored = await restoreLocalPayload(pendingCloudPayload);
     setRestoreBusy(false);
     setPendingCloudPayload(null);
     setSafetyPassword("");
     if (restored) {
-      Alert.alert(t("تمت الاستعادة", "Restored"), t("تم تنزيل البيانات بعد حفظ نسخة الأمان المشفرة.", "Data was restored after the encrypted safety file was saved."));
+      Alert.alert(t("تمت الاستعادة", "Restored"), t("تم تنزيل البيانات بعد حفظ نسخة JSON عادية من البيانات السابقة.", "Data was restored after saving a readable JSON copy of the previous data."));
     } else {
       Alert.alert(t("لم تتغير البيانات", "Data unchanged"), t("تعذر التحقق من النسخة أو حفظ نسخة الأمان. أُلغيت الاستعادة.", "The cloud copy could not be validated or the safety file was not saved. Restore was canceled."));
     }
@@ -93,16 +87,19 @@ export function CloudSync() {
     <Modal visible={pendingCloudPayload !== null} transparent animationType="fade" onRequestClose={closeRestore}>
       <View style={styles.modalShade}>
         <View style={styles.modalCard}>
-          <Text style={styles.title}>{t("كلمة مرور نسخة الأمان", "Safety-copy password")}</Text>
-          <Text style={styles.text}>{t("أدخل كلمة مرور لا تقل عن 8 أحرف. ستُستخدم لتشفير نسخة أمان قابلة للاستعادة. اختر مكان حفظ الملف عند الطلب؛ إذا ألغيت الحفظ فلن تُستبدل البيانات.", "Enter a password of at least 8 characters for a recoverable encrypted safety file. Choose where to save it when prompted; canceling the save leaves your data unchanged.")}</Text>
-          <TextInput value={safetyPassword} onChangeText={setSafetyPassword} secureTextEntry autoCapitalize="none" autoCorrect={false} placeholder={t("كلمة مرور نسخة الأمان", "Safety-copy password")} style={styles.passwordInput} />
+          <Text style={styles.title}>{t("تأكيد استعادة النسخة", "Confirm cloud restore")}</Text>
+          <Text style={styles.text}>{t("سيتم حفظ نسخة JSON عادية من بيانات هذا الجهاز قبل استبدالها بالنسخة السحابية. يمكنك قراءة النسخة المحفوظة لاحقًا.", "A readable JSON copy of this device's data will be saved before it is replaced by the cloud copy. You can open that safety file later.")}</Text>
           <View style={styles.modalActions}>
-            <Pressable disabled={restoreBusy} onPress={closeRestore} style={styles.modalButton}><Text style={styles.modalButtonText}>{t("إلغاء", "Cancel")}</Text></Pressable>
-            <Pressable disabled={restoreBusy} onPress={() => void restoreCloudCopy()} style={[styles.modalButton, styles.modalPrimary, restoreBusy && styles.disabled]}><Text style={styles.modalButtonText}>{restoreBusy ? t("جارٍ الحفظ…", "Saving…") : t("حفظ واستعادة", "Save and restore")}</Text></Pressable>
+            <Pressable disabled={restoreBusy} onPress={closeRestore} style={styles.modalButton}>
+              <Text style={styles.modalButtonText}>{t("إلغاء", "Cancel")}</Text>
+            </Pressable>
+            <Pressable disabled={restoreBusy} onPress={() => void restoreCloudCopy()} style={[styles.modalButton, styles.modalPrimary, restoreBusy && styles.disabled]}>
+              <Text style={styles.modalButtonText}>{restoreBusy ? t("جارٍ الاستعادة…", "Restoring…") : t("حفظ واستعادة", "Save and restore")}</Text>
+            </Pressable>
           </View>
         </View>
       </View>
-    </Modal>
+    </Modal>dal>
   </>;
 }
 
@@ -121,7 +118,6 @@ const styles = StyleSheet.create({
   preferenceText: { color: "#667085", fontSize: 11, textAlign: "right", marginTop: 5 },
   modalShade: { flex: 1, justifyContent: "center", padding: 20, backgroundColor: "rgba(10, 20, 32, 0.55)" },
   modalCard: { backgroundColor: "#FFFFFF", borderRadius: 18, padding: 18 },
-  passwordInput: { backgroundColor: "#F7F8FA", borderRadius: 10, padding: 12, marginTop: 14, color: "#17212B", textAlign: "left" },
   modalActions: { flexDirection: "row-reverse", gap: 8, marginTop: 12 },
   modalButton: { flex: 1, backgroundColor: "#667085", borderRadius: 10, padding: 12, alignItems: "center" },
   modalPrimary: { backgroundColor: "#17365D" },
