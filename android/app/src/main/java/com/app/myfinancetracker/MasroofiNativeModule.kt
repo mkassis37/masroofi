@@ -419,36 +419,74 @@ class MasroofiNativeModule(private val context: ReactApplicationContext) :
         val document = PdfDocument()
         val pageWidth = 595
         val pageHeight = 842
-        val margin = 42f
+        val margin = 30f
         val contentWidth = (pageWidth - margin * 2).toInt()
         val bottom = pageHeight - margin
+        val parsedRows = (0 until rows.size()).mapNotNull { index ->
+            val raw = rows.getString(index) ?: return@mapNotNull null
+            try {
+                JSONObject(raw)
+            } catch (_: Exception) {
+                JSONObject().put("cells", org.json.JSONArray().put(raw))
+            }
+        }
+        val headerObject = parsedRows.firstOrNull() ?: JSONObject()
+        val headerCells = headerObject.optJSONArray("cells") ?: org.json.JSONArray()
+        val rtl = headerObject.optBoolean("rtl", true)
+        val columnWidths = if (rtl) {
+            floatArrayOf(70f, 70f, 64f, 90f, 165f, 76f)
+        } else {
+            floatArrayOf(76f, 165f, 90f, 64f, 70f, 70f)
+        }
+        val actualColumnCount = minOf(columnWidths.size, maxOf(1, headerCells.length()))
         val bodyPaint = TextPaint(Paint.ANTI_ALIAS_FLAG).apply {
             color = android.graphics.Color.rgb(35, 46, 58)
-            textSize = 11f
+            textSize = 8.5f
             typeface = Typeface.create("sans-serif", Typeface.NORMAL)
+        }
+        val headerPaint = TextPaint(Paint.ANTI_ALIAS_FLAG).apply {
+            color = android.graphics.Color.WHITE
+            textSize = 8.5f
+            typeface = Typeface.create("sans-serif", Typeface.BOLD)
         }
         val titlePaint = TextPaint(Paint.ANTI_ALIAS_FLAG).apply {
             color = android.graphics.Color.rgb(23, 54, 93)
             textSize = 19f
             typeface = Typeface.create("sans-serif", Typeface.BOLD)
         }
+        val dividerPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+            color = android.graphics.Color.rgb(218, 226, 235)
+            strokeWidth = 0.6f
+        }
+        val headerBackground = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+            color = android.graphics.Color.rgb(23, 54, 93)
+        }
+        val stripePaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+            color = android.graphics.Color.rgb(245, 247, 250)
+        }
+        val whitePaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+            color = android.graphics.Color.WHITE
+        }
         var pageNumber = 0
         var page: PdfDocument.Page? = null
         var y = margin
+
         fun startPage() {
             pageNumber += 1
             page = document.startPage(PdfDocument.PageInfo.Builder(pageWidth, pageHeight, pageNumber).create())
             y = margin
         }
+
         fun finishPage() {
             page?.let(document::finishPage)
             page = null
         }
+
         fun addText(text: String, paint: TextPaint, extraGap: Float = 8f) {
             val value = text.ifBlank { " " }
             val layout = StaticLayout.Builder.obtain(value, 0, value.length, paint, contentWidth)
                 .setAlignment(Layout.Alignment.ALIGN_NORMAL)
-                .setTextDirection(TextDirectionHeuristics.FIRSTSTRONG_RTL)
+                .setTextDirection(if (rtl) TextDirectionHeuristics.FIRSTSTRONG_RTL else TextDirectionHeuristics.FIRSTSTRONG_LTR)
                 .setLineSpacing(1f, 1.08f)
                 .build()
             var line = 0
@@ -482,18 +520,74 @@ class MasroofiNativeModule(private val context: ReactApplicationContext) :
                 }
             }
         }
+
+        fun cellValues(value: JSONObject): List<String> {
+            val cells = value.optJSONArray("cells") ?: org.json.JSONArray()
+            return (0 until actualColumnCount).map { index ->
+                cells.optString(index, "")
+            }
+        }
+
+        fun drawTableRow(cells: List<String>, isHeader: Boolean, stripe: Boolean, repeatHeader: Boolean = true) {
+            val paint = if (isHeader) headerPaint else bodyPaint
+            val layouts = cells.mapIndexed { index, text ->
+                val width = (columnWidths[index] - 8f).toInt().coerceAtLeast(24)
+                val value = text.ifBlank { " " }
+                StaticLayout.Builder.obtain(value, 0, value.length, paint, width)
+                    .setAlignment(Layout.Alignment.ALIGN_CENTER)
+                    .setTextDirection(if (rtl) TextDirectionHeuristics.FIRSTSTRONG_RTL else TextDirectionHeuristics.FIRSTSTRONG_LTR)
+                    .setLineSpacing(0f, 1.05f)
+                    .setIncludePad(false)
+                    .build()
+            }
+            val rowHeight = maxOf(29f, (layouts.maxOfOrNull { it.height } ?: 16).toFloat() + 12f)
+            if (page == null) startPage()
+            if (y + rowHeight > bottom && !isHeader) {
+                finishPage()
+                startPage()
+                if (repeatHeader) drawTableRow(cellValues(headerObject), true, false, false)
+            }
+            val canvas = page!!.canvas
+            val rowLeft = margin
+            val rowTop = y
+            val rowRight = pageWidth - margin
+            val rowBottom = rowTop + rowHeight
+            val background = when {
+                isHeader -> headerBackground
+                stripe -> stripePaint
+                else -> whitePaint
+            }
+            canvas.drawRect(rowLeft, rowTop, rowRight, rowBottom, background)
+            var x = rowLeft
+            for (index in 0 until actualColumnCount) {
+                val width = columnWidths[index]
+                val layout = layouts[index]
+                canvas.save()
+                canvas.translate(x + 4f, rowTop + (rowHeight - layout.height) / 2f)
+                canvas.clipRect(0f, 0f, width - 8f, rowHeight)
+                layout.draw(canvas)
+                canvas.restore()
+                canvas.drawLine(x, rowTop, x, rowBottom, dividerPaint)
+                x += width
+            }
+            canvas.drawLine(rowRight, rowTop, rowRight, rowBottom, dividerPaint)
+            canvas.drawLine(rowLeft, rowBottom, rowRight, rowBottom, dividerPaint)
+            y = rowBottom
+        }
+
         try {
             startPage()
             addText(title, titlePaint, 6f)
             if (subtitle.isNotBlank()) addText(subtitle, bodyPaint, 14f)
-            for (index in 0 until rows.size()) {
-                val row = rows.getString(index) ?: continue
-                addText(row, bodyPaint, 9f)
-                y -= 9f
-                val canvas = page!!.canvas
-                val divider = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = android.graphics.Color.rgb(225, 231, 238); strokeWidth = 0.5f }
-                canvas.drawLine(margin, y - 4f, pageWidth - margin, y - 4f, divider)
-                y += 9f
+            if (headerCells.length() > 0) {
+                drawTableRow(cellValues(headerObject), true, false, false)
+                for (index in 1 until parsedRows.size) {
+                    drawTableRow(cellValues(parsedRows[index]), false, index % 2 == 0)
+                }
+            } else {
+                for (index in parsedRows.indices) {
+                    addText(parsedRows[index].toString(), bodyPaint, 9f)
+                }
             }
             finishPage()
             val output = ByteArrayOutputStream()
