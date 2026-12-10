@@ -262,7 +262,7 @@ class MasroofiNativeModule(private val context: ReactApplicationContext) :
 
     @ReactMethod
     fun restoreBackupFile(promise: Promise) {
-        launchDocumentPicker(Intent.ACTION_OPEN_DOCUMENT, "application/json", "", null, promise, isRead = true)
+        launchDocumentPicker(Intent.ACTION_OPEN_DOCUMENT, "*/*", "", null, promise, isRead = true)
     }
 
     @ReactMethod
