@@ -55,7 +55,6 @@ export function CloudSync() {
     const restored = await restoreLocalPayload(pendingCloudPayload);
     setRestoreBusy(false);
     setPendingCloudPayload(null);
-    setSafetyPassword("");
     if (restored) {
       Alert.alert(t("تمت الاستعادة", "Restored"), t("تم تنزيل البيانات بعد حفظ نسخة JSON عادية من البيانات السابقة.", "Data was restored after saving a readable JSON copy of the previous data."));
     } else {
@@ -99,7 +98,7 @@ export function CloudSync() {
           </View>
         </View>
       </View>
-    </Modal>dal>
+    </Modal>
   </>;
 }
 
