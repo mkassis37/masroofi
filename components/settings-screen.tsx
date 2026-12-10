@@ -154,12 +154,12 @@ export default function SettingsScreen() {
     addCategory(categoryName, categoryColor, categoryIcon);
     setCategoryName("");
   };
-  const doBackup = async (password: string) => {
-    const completed = await createBackup(password);
+  const doBackup = async () => {
+    const completed = await createBackup();
     if (completed) markBackupComplete();
     return completed;
   };
-  const doRestore = (password: string) => restoreBackup(password);
+  const doRestore = () => restoreBackup();
   const doRollover = () => {
     const year = Number(rolloverYearValue);
     if (!Number.isInteger(year) || year < 2000)
@@ -803,12 +803,11 @@ function CurrencyPanel({ items, onSelect, query, setQuery, t, isEn }: any) {
   );
 }
 function BackupPanel({ onBackup, onRestore, t }: {
-  onBackup: (password: string) => Promise<boolean>;
-  onRestore: (password: string) => Promise<boolean>;
+  onBackup: () => Promise<boolean>;
+  onRestore: () => Promise<boolean>;
   t: (ar: string, en: string) => string;
 }) {
   const [busy, setBusy] = useState(false);
-  const [password, setPassword] = useState("");
   const [lockEnabled, setLockEnabledState] = useState(false);
   const [lockSupported, setLockSupported] = useState(false);
   useEffect(() => {
@@ -833,17 +832,12 @@ function BackupPanel({ onBackup, onRestore, t }: {
       Alert.alert(t("تعذر تحديث القفل", "Could not update app lock"), error instanceof Error ? error.message : String(error));
     }
   };
-  const run = async (action: (value: string) => Promise<boolean>, requirePassword = true) => {
+  const run = async (action: () => Promise<boolean>) => {
     if (busy) return;
-    if (requirePassword && password.length < 8) {
-      Alert.alert(t("كلمة المرور قصيرة", "Password is too short"), t("استخدمي 8 أحرف على الأقل لحماية النسخة.", "Use at least 8 characters to protect the backup."));
-      return;
-    }
     setBusy(true);
     try {
-      const completed = await action(password);
+      const completed = await action();
       if (!completed) Alert.alert(t("لم تكتمل العملية", "Operation not completed"), t("لم يتم اختيار ملف أو حفظه؛ بقيت البيانات الحالية كما هي.", "No file was selected or saved; your current data remains unchanged."));
-      else setPassword("");
     } finally {
       setBusy(false);
     }
@@ -856,24 +850,14 @@ function BackupPanel({ onBackup, onRestore, t }: {
           <Switch value={lockEnabled} onValueChange={(value) => void toggleLock(value)} disabled={!lockSupported} trackColor={{ true: "#0F9B8E" }} />
         </View>
       )}
-      <Text style={styles.panelSection}>{t("كلمة مرور النسخة الاحتياطية", "Backup password")}</Text>
-      <TextInput
-        value={password}
-        onChangeText={setPassword}
-        placeholder={t("أدخلي كلمة المرور القديمة أو اختاري كلمة جديدة", "Enter your old password or choose a new one")}
-        secureTextEntry
-        autoCapitalize="none"
-        autoCorrect={false}
-        style={styles.input}
-        editable={!busy}
-      />
+      <Text style={styles.panelSection}>{t("النسخ الاحتياطي", "Backup and restore")}</Text>
       <Pressable disabled={busy} onPress={() => void run(onBackup)} style={[styles.primary, styles.backupCreate, busy && { opacity: 0.6 }]}>
-        <Text style={styles.primaryText}>{busy ? t("جارٍ العمل…", "Working…") : t("إنشاء نسخة مشفّرة", "Create encrypted backup")}</Text>
+        <Text style={styles.primaryText}>{busy ? t("جارٍ العمل…", "Working…") : t("إنشاء نسخة احتياطية", "Create backup")}</Text>
       </Pressable>
       <Pressable disabled={busy} onPress={() => void run(onRestore)} style={[styles.primary, styles.backupRestore, busy && { opacity: 0.6 }]}>
-        <Text style={styles.primaryText}>{t("استعادة النسخة القديمة أو JSON", "Restore encrypted or JSON backup")}</Text>
+        <Text style={styles.primaryText}>{t("استعادة نسخة قديمة", "Restore an older backup")}</Text>
       </Pressable>
-      <Text style={styles.backupHint}>{t("النسخ الجديدة مشفّرة. يمكنك استعادة النسخة المشفّرة القديمة باستخدام كلمة مرورها، كما يدعم التطبيق ملفات JSON القديمة. لا تفقدي كلمة المرور.", "New backups are encrypted. You can restore your older encrypted backup with its original password; older JSON files are also supported. Keep the password safe.")}</Text>
+      <Text style={styles.backupHint}>{t("تُحفظ النسخ بصيغة JSON عادية دون كلمة مرور، ويمكن استعادة النسخ القديمة المتوافقة مباشرة.", "Backups are saved as readable JSON without a password. Compatible older backups can be restored directly.")}</Text>
     </View>
   );
 }
