@@ -388,6 +388,13 @@ export default function EntriesScreen() {
                     <Text style={styles.eyebrow}>{t("السجل المالي")}</Text>
                     <Text style={styles.title}>{t("الدفتر")}</Text>
                   </View>
+                  <View style={styles.entryCounter}>
+                    <View>
+                      <Text style={styles.counterLabel}>{t("العمليات الظاهرة", "Visible transactions")}</Text>
+                      <Text style={styles.counterSub}>{t("من إجمالي السجل", "From your full ledger")}</Text>
+                    </View>
+                    <Text style={styles.counterValue}>{filtered.length} <Text style={styles.counterTotal}>/ {entries.length}</Text></Text>
+                  </View>
                   <View style={styles.searchWrap}>
                     <TextInput
                       value={query}
@@ -618,6 +625,11 @@ const styles = StyleSheet.create({
   list: { flex: 1, minHeight: 0 },
   listContent: { paddingBottom: 28 },
   header: { marginBottom: 14 },
+  entryCounter: { backgroundColor: "#17365D", borderRadius: 18, paddingHorizontal: 16, paddingVertical: 13, marginBottom: 12, flexDirection: "row-reverse", justifyContent: "space-between", alignItems: "center" },
+  counterLabel: { color: "#FFFFFF", fontSize: 13, fontWeight: "800", textAlign: "right" },
+  counterSub: { color: "#B9CADD", fontSize: 10, marginTop: 3, textAlign: "right" },
+  counterValue: { color: "#FFFFFF", fontSize: 22, fontWeight: "900" },
+  counterTotal: { color: "#B9CADD", fontSize: 12, fontWeight: "700" },
   eyebrow: {
     color: "#0F9B8E",
     fontSize: 14,
@@ -635,22 +647,27 @@ const styles = StyleSheet.create({
     flexDirection: "row-reverse",
     alignItems: "center",
     backgroundColor: "#FFFFFF",
-    borderRadius: 14,
+    borderRadius: 17,
     borderWidth: 1,
-    borderColor: "#E1E7EF",
+    borderColor: "#E7EDF3",
+    minHeight: 52,
+    shadowColor: "#17365D",
+    shadowOpacity: 0.03,
+    shadowRadius: 8,
+    elevation: 1,
   },
   search: { flex: 1, padding: 13, textAlign: "right", color: "#17212B" },
   clear: { paddingHorizontal: 12 },
   clearText: { color: "#0F9B8E", fontWeight: "800", fontSize: 12 },
-  filters: { flexDirection: "row-reverse", gap: 7, marginVertical: 12 },
+  filters: { flexDirection: "row-reverse", gap: 7, marginVertical: 10 },
   filter: {
     flex: 1,
     backgroundColor: "#E8EDF3",
-    borderRadius: 10,
-    paddingVertical: 9,
+    borderRadius: 13,
+    paddingVertical: 11,
     alignItems: "center",
   },
-  filterActive: { backgroundColor: "#17365D" },
+  filterActive: { backgroundColor: "#17365D", shadowColor: "#17365D", shadowOpacity: 0.12, shadowRadius: 5, elevation: 2 },
   filterText: { color: "#667085", fontSize: 12, fontWeight: "700" },
   filterTextActive: { color: "#FFFFFF" },
   bankFilterRow: { marginBottom: 10 },
@@ -688,9 +705,10 @@ const styles = StyleSheet.create({
   actionDisabled: { borderColor: "#D8E2EC" },
   actionDisabledText: { color: "#98A2B3" },
   row: {
-    backgroundColor: "#FFFFFF", borderRadius: 18, padding: 15,
-    marginTop: 10, marginHorizontal: 1, gap: 12,
-    borderWidth: 1, borderColor: "#EEF1F5",
+    backgroundColor: "#FFFFFF", borderRadius: 20, padding: 16,
+    marginTop: 10, marginHorizontal: 1, gap: 13,
+    borderWidth: 1, borderColor: "#E9EEF3",
+    shadowColor: "#17365D", shadowOpacity: 0.035, shadowRadius: 8, elevation: 1,
   },
   entryTop: { flexDirection: "row-reverse", alignItems: "flex-start", justifyContent: "space-between", gap: 12 },
   entryTitleGroup: { flex: 1, flexDirection: "row-reverse", alignItems: "center", gap: 9 },
@@ -725,7 +743,7 @@ const styles = StyleSheet.create({
   delete: { color: "#C26A70", fontSize: 13, fontWeight: "700" },
   empty: {
     backgroundColor: "#FFFFFF",
-    borderRadius: 18,
+    borderRadius: 22,
     padding: 28,
     alignItems: "center",
     marginTop: 25,
