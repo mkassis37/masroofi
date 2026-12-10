@@ -159,7 +159,7 @@ export default function SettingsScreen() {
     if (completed) markBackupComplete();
     return completed;
   };
-  const doRestore = () => restoreBackup();
+  const doRestore = (password?: string) => restoreBackup(password);
   const doRollover = () => {
     const year = Number(rolloverYearValue);
     if (!Number.isInteger(year) || year < 2000)
@@ -804,10 +804,11 @@ function CurrencyPanel({ items, onSelect, query, setQuery, t, isEn }: any) {
 }
 function BackupPanel({ onBackup, onRestore, t }: {
   onBackup: () => Promise<boolean>;
-  onRestore: () => Promise<boolean>;
+  onRestore: (password?: string) => Promise<boolean>;
   t: (ar: string, en: string) => string;
 }) {
   const [busy, setBusy] = useState(false);
+  const [backupPassword, setBackupPassword] = useState("");
   const [lockEnabled, setLockEnabledState] = useState(false);
   const [lockSupported, setLockSupported] = useState(false);
   useEffect(() => {
@@ -854,10 +855,20 @@ function BackupPanel({ onBackup, onRestore, t }: {
       <Pressable disabled={busy} onPress={() => void run(onBackup)} style={[styles.primary, styles.backupCreate, busy && { opacity: 0.6 }]}>
         <Text style={styles.primaryText}>{busy ? t("جارٍ العمل…", "Working…") : t("إنشاء نسخة احتياطية", "Create backup")}</Text>
       </Pressable>
-      <Pressable disabled={busy} onPress={() => void run(onRestore)} style={[styles.primary, styles.backupRestore, busy && { opacity: 0.6 }]}>
+      <TextInput
+        value={backupPassword}
+        onChangeText={setBackupPassword}
+        secureTextEntry
+        autoCapitalize="none"
+        placeholder={t("كلمة مرور النسخة المشفّرة (اختياري)", "Encrypted backup password (optional)")}
+        placeholderTextColor="#98A2B3"
+        style={styles.input}
+        accessibilityLabel={t("كلمة مرور النسخة المشفرة", "Encrypted backup password")}
+      />
+      <Pressable disabled={busy} onPress={() => void run(() => onRestore(backupPassword))} style={[styles.primary, styles.backupRestore, busy && { opacity: 0.6 }]}>
         <Text style={styles.primaryText}>{t("استعادة نسخة قديمة", "Restore an older backup")}</Text>
       </Pressable>
-      <Text style={styles.backupHint}>{t("تُحفظ النسخ بصيغة JSON عادية دون كلمة مرور، ويمكن استعادة النسخ القديمة المتوافقة مباشرة.", "Backups are saved as readable JSON without a password. Compatible older backups can be restored directly.")}</Text>
+      <Text style={styles.backupHint}>{t("تُحفظ النسخ الجديدة بصيغة JSON عادية. ويمكن استعادة ملف JSON أو النسخة المشفّرة القديمة بكلمة مرورها الأصلية.", "New backups are readable JSON. Older JSON or password-protected backups can also be restored with their original password.")}</Text>
     </View>
   );
 }
