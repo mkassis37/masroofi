@@ -62,7 +62,7 @@ function EditEntryModal({
           t("اختر حسابين مختلفين"),
           t("حساب المصدر والوجهة يجب أن يكونا مختلفين."),
         );
-      updateEntry(entry.id, {
+      const saved = updateEntry(entry.id, {
         amount: value,
         note: note.trim(),
         date,
@@ -72,8 +72,14 @@ function EditEntryModal({
         fromAccountId: fromId,
         toAccountId: toId,
       });
+      if (!saved) {
+        return Alert.alert(
+          t("تعذر تعديل التحويل"),
+          t("الرصيد المتاح في حساب المصدر غير كافٍ، أو أن بيانات الحساب غير صحيحة."),
+        );
+      }
     } else {
-      updateEntry(entry.id, {
+      const saved = updateEntry(entry.id, {
         type,
         amount: value,
         note: note.trim(),
@@ -83,6 +89,9 @@ function EditEntryModal({
           accounts.find((account) => account.id === accountId)?.kind ?? "cash",
         category: type === "credit" ? category : undefined,
       });
+      if (!saved) {
+        return Alert.alert(t("تعذر تعديل العملية"), t("تحقق من المبلغ والتاريخ والحساب."));
+      }
     }
     onClose();
   };
