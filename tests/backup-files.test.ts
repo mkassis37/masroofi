@@ -29,9 +29,9 @@ describe("plain JSON safety file creation", () => {
       fileName: "masroofi-safety-2026-12-09.json",
     });
 
-    await expect(writeEncryptedSafetyBackup("encrypted-envelope")).resolves.toBeUndefined();
+    await expect(writeSafetyBackup('{"entries":[],"accounts":[]}' )).resolves.toBeUndefined();
     expect(createBackupFile).toHaveBeenCalledWith(
-      "encrypted-envelope",
+      '{"entries":[],"accounts":[]} ',
       expect.stringMatching(/^masroofi-safety-\d{4}-\d{2}-\d{2}\.json$/),
     );
   });
