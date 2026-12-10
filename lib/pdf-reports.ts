@@ -39,7 +39,7 @@ export async function generateAndSharePdf(
   const getAccountName = (id: string | undefined, fallback: string) =>
     accounts.find((account) => account.id === id)?.name ?? fallback;
   const rows: PdfRow[] = [
-    { cells: keys.map((key) => headers[key]) },
+    { rtl, cells: keys.map((key) => headers[key]) },
     ...entries.map((entry) => {
       const code = entry.currencyCode ?? "JOD";
       const symbol = findCurrency(code).symbol || currencySymbol;
