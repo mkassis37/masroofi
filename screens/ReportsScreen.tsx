@@ -70,7 +70,6 @@ export default function ReportsScreen() {
       CURRENCIES.find((item) => item.code === code)?.symbol ?? currency.symbol,
       language,
       numberStyle,
-      accounts,
     );
   const totalFor = (totals: Record<string, number>) =>
     Object.values(totals).reduce((sum, value) => sum + value, 0);
@@ -115,6 +114,7 @@ export default function ReportsScreen() {
       currency.symbol,
       language,
       numberStyle,
+      accounts,
     );
   return (
     <ScreenContainer className="px-5 pt-5">
