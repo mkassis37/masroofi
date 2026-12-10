@@ -16,9 +16,9 @@ export async function generateAndSharePdf(
   accounts: FinancialAccount[] = [],
 ) {
   const rtl = language === "ar";
-  const keys = rtl
-    ? ["credit", "debit", "transfer", "account", "description", "date"]
-    : ["date", "description", "account", "transfer", "debit", "credit"];
+  // Logical order: date first, then description/account, then separate debit and credit columns.
+  // The native renderer draws this sequence from the right for Arabic and from the left for English.
+  const keys = ["date", "description", "account", "transfer", "debit", "credit"];
   const headers: Record<string, string> = rtl
     ? {
         date: "التاريخ",
