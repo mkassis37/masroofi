@@ -10,7 +10,7 @@ import React, {
 } from "react";
 import { Alert, Platform, Share } from "react-native";
 import { BACKUP_VERSION, isValidBackup } from "./backup-validation";
-import { chooseBackupFile, saveBackupFile } from "./backup-files";
+import { chooseBackupFile, saveBackupFile, writeSafetyBackup } from "./backup-files";
 import {
   calculateAccountBalances,
   calculateAccountBalancesByCurrency,
@@ -409,6 +409,72 @@ export function FinanceProvider({ children }: { children: React.ReactNode }) {
     setYearlyRollovers(restoredYearlyRollovers);
   }, []);
 
+  const restorePayload = useCallback(async (text: string): Promise<boolean> => {
+    try {
+      const parsed = JSON.parse(text) as unknown;
+      if (!isValidBackup(parsed)) return false;
+      const backup = parsed as {
+        entries: FinancialEntry[];
+        accounts: FinancialAccount[];
+        categories?: ExpenseCategory[];
+        currencyCode?: string;
+        yearlyRollovers?: YearRollover[];
+        preferences?: {
+          language?: "ar" | "en";
+          numberStyle?: "arabic-indic" | "western";
+          updatedAt?: number;
+        };
+      };
+      const restoredCurrency = backup.currencyCode ?? DEFAULT_CURRENCY.code;
+      const current = JSON.stringify({
+        schemaVersion: BACKUP_VERSION,
+        exportedAt: new Date().toISOString(),
+        entries,
+        accounts,
+        categories,
+        currencyCode,
+        yearlyRollovers,
+        preferences: {
+          language,
+          numberStyle,
+          updatedAt: preferencesUpdatedAt,
+        },
+      }, null, 2);
+
+      // Never replace the live ledger unless its safety copy was saved successfully.
+      await writeSafetyBackup(current);
+      await persistRestoredLedger(
+        backup.entries.map((entry) => normalizeEntry(entry, restoredCurrency)),
+        backup.accounts.map((account) => normalizeAccount(account, restoredCurrency)),
+        backup.categories?.length ? backup.categories : DEFAULT_CATEGORIES,
+        restoredCurrency,
+        backup.yearlyRollovers ?? [],
+      );
+      if (backup.preferences) {
+        applySyncedPreferences(
+          backup.preferences.language ?? language,
+          backup.preferences.numberStyle ?? numberStyle,
+          backup.preferences.updatedAt ?? Date.now(),
+        );
+      }
+      return true;
+    } catch (error) {
+      console.error("Masroofi: backup restore failed; current ledger was not intentionally replaced", error);
+      return false;
+    }
+  }, [
+    entries,
+    accounts,
+    categories,
+    currencyCode,
+    yearlyRollovers,
+    language,
+    numberStyle,
+    preferencesUpdatedAt,
+    applySyncedPreferences,
+    persistRestoredLedger,
+  ]);
+
   const value = useMemo<FinanceContextValue>(
     () => ({
       entries,
@@ -717,45 +783,7 @@ export function FinanceProvider({ children }: { children: React.ReactNode }) {
             updatedAt: preferencesUpdatedAt,
           },
         }),
-      restorePayload: async (text) => {
-        try {
-          const parsed = JSON.parse(text) as unknown;
-          if (!isValidBackup(parsed)) return false;
-          const backup = parsed as {
-            entries: FinancialEntry[];
-            accounts: FinancialAccount[];
-            categories?: ExpenseCategory[];
-            currencyCode?: string;
-            yearlyRollovers?: YearRollover[];
-            preferences?: { language?: "ar" | "en"; numberStyle?: "arabic-indic" | "western"; updatedAt?: number };
-          };
-          const restoredCurrency = backup.currencyCode ?? DEFAULT_CURRENCY.code;
-          const current = JSON.stringify({
-            schemaVersion: BACKUP_VERSION,
-            exportedAt: new Date().toISOString(),
-            entries, accounts, categories, currencyCode, yearlyRollovers,
-            preferences: { language, numberStyle, updatedAt: preferencesUpdatedAt },
-          }, null, 2);
-          await writeSafetyBackup(current);
-          await persistRestoredLedger(
-            backup.entries.map((entry) => normalizeEntry(entry, restoredCurrency)),
-            backup.accounts.map((account) => normalizeAccount(account, restoredCurrency)),
-            backup.categories?.length ? backup.categories : DEFAULT_CATEGORIES,
-            restoredCurrency,
-            backup.yearlyRollovers ?? [],
-          );
-          if (backup.preferences) {
-            applySyncedPreferences(
-              backup.preferences.language ?? language,
-              backup.preferences.numberStyle ?? numberStyle,
-              backup.preferences.updatedAt ?? Date.now(),
-            );
-          }
-          return true;
-        } catch {
-          return false;
-        }
-      },
+      restorePayload,
       createBackup: async () => {
         const payload = JSON.stringify({
           schemaVersion: BACKUP_VERSION,
@@ -833,6 +861,7 @@ export function FinanceProvider({ children }: { children: React.ReactNode }) {
       preferencesUpdatedAt,
       applySyncedPreferences,
       persistRestoredLedger,
+      restorePayload,
     ],
   );
 
