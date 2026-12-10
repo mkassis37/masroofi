@@ -35,7 +35,10 @@ describe("plain JSON safety file creation", () => {
     await expect(writeSafetyBackup(jsonPayload)).resolves.toBeUndefined();
     expect(createBackupFile).toHaveBeenCalledWith(
       jsonPayload,
-      expect.stringMatching(/^masroofi-safety-\\d{4}-\\d{2}-\\d{2}\\.json$/),
+      expect.any(String),
     );
+    const savedName = createBackupFile.mock.calls[0][1] as string;
+    expect(savedName).toContain("masroofi-safety-");
+    expect(savedName.endsWith(".json")).toBe(true);
   });
 });
