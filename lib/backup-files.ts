@@ -32,7 +32,7 @@ export async function chooseBackupFile(): Promise<string | null> {
   return new Promise((resolve, reject) => {
     const input = document.createElement("input");
     input.type = "file";
-    input.accept = ".json,application/json";
+    input.accept = ".json,.shtb,application/json,application/octet-stream";
     input.onchange = async () => {
       const file = input.files?.[0];
       if (!file) {
