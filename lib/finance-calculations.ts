@@ -41,6 +41,26 @@ function resolveTransferAccounts(entry: BalanceEntry) {
   };
 }
 
+export function availableBalanceForEditedTransfer(
+  currentBalance: number,
+  existingTransfer: {
+    type: "debit" | "credit" | "transfer";
+    amount: number;
+    fromAccountId?: string;
+    toAccountId?: string;
+  },
+  nextSourceAccountId: string,
+): number {
+  if (existingTransfer.type !== "transfer") return currentBalance;
+  const restoreOutgoing = existingTransfer.fromAccountId === nextSourceAccountId
+    ? existingTransfer.amount
+    : 0;
+  const removeIncoming = existingTransfer.toAccountId === nextSourceAccountId
+    ? existingTransfer.amount
+    : 0;
+  return currentBalance + restoreOutgoing - removeIncoming;
+}
+
 export function calculateAccountBalances(
   entries: BalanceEntry[],
   accounts: BalanceAccount[],
