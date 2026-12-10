@@ -433,11 +433,7 @@ class MasroofiNativeModule(private val context: ReactApplicationContext) :
         val headerObject = parsedRows.firstOrNull() ?: JSONObject()
         val headerCells = headerObject.optJSONArray("cells") ?: org.json.JSONArray()
         val rtl = headerObject.optBoolean("rtl", true)
-        val columnWidths = if (rtl) {
-            floatArrayOf(70f, 70f, 64f, 90f, 165f, 76f)
-        } else {
-            floatArrayOf(76f, 165f, 90f, 64f, 70f, 70f)
-        }
+        val columnWidths = floatArrayOf(76f, 165f, 90f, 64f, 70f, 70f)
         val actualColumnCount = minOf(columnWidths.size, maxOf(1, headerCells.length()))
         val bodyPaint = TextPaint(Paint.ANTI_ALIAS_FLAG).apply {
             color = android.graphics.Color.rgb(35, 46, 58)
@@ -558,18 +554,20 @@ class MasroofiNativeModule(private val context: ReactApplicationContext) :
                 else -> whitePaint
             }
             canvas.drawRect(rowLeft, rowTop, rowRight, rowBottom, background)
-            var x = rowLeft
+            var boundary = if (rtl) rowRight else rowLeft
             for (index in 0 until actualColumnCount) {
                 val width = columnWidths[index]
+                val cellLeft = if (rtl) boundary - width else boundary
                 val layout = layouts[index]
                 canvas.save()
-                canvas.translate(x + 4f, rowTop + (rowHeight - layout.height) / 2f)
+                canvas.translate(cellLeft + 4f, rowTop + (rowHeight - layout.height) / 2f)
                 canvas.clipRect(0f, 0f, width - 8f, rowHeight)
                 layout.draw(canvas)
                 canvas.restore()
-                canvas.drawLine(x, rowTop, x, rowBottom, dividerPaint)
-                x += width
+                canvas.drawLine(cellLeft, rowTop, cellLeft, rowBottom, dividerPaint)
+                boundary = if (rtl) cellLeft else cellLeft + width
             }
+            canvas.drawLine(rowLeft, rowTop, rowLeft, rowBottom, dividerPaint)
             canvas.drawLine(rowRight, rowTop, rowRight, rowBottom, dividerPaint)
             canvas.drawLine(rowLeft, rowBottom, rowRight, rowBottom, dividerPaint)
             y = rowBottom
