@@ -4,7 +4,7 @@ Target: the owner's personal Android phone only. This is an internal acceptance 
 
 ## Safety rules
 - Use synthetic test records only. Do not enter real financial information during authentication/cloud tests.
-- Before starting, create and verify a separate encrypted backup. Keep its password and keep the old app and its data intact until the imported records are checked.
+- Before starting, create a separate JSON backup and verify that the file opens and contains the expected synthetic test records. Keep the file private and keep the old app and its data intact until the imported records are checked.
 - Never test restore against the only copy of valuable data.
 - Do not paste OAuth codes, access tokens, session tokens, passwords, or backup contents into issues, chat, or logs.
 - Do not claim a test passed unless it was completed on the physical phone and the observed result was recorded.
@@ -30,7 +30,7 @@ Target: the owner's personal Android phone only. This is an internal acceptance 
 - [ ] Verify wrong password, corrupted ciphertext, unknown format, and oversized payload leave local data unchanged.
 - [ ] Verify cloud save failure, offline state, and retry behavior.
 - [ ] Verify account isolation: one signed-in account cannot read or overwrite another account's cloud copy.
-- [ ] Verify restore first creates a recoverable encrypted safety copy using the entered password and cancellation/failure to save it prevents replacement.
+- [ ] Verify restore first creates a readable JSON safety copy and cancellation/failure to save it prevents replacement. This copy is not encrypted; store it securely.
 - [ ] Verify preferences sync does not overwrite a newer remote snapshot; test conflict response.
 
 ## Single physical-phone test session (after the two review gates are resolved)
