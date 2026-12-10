@@ -16,14 +16,16 @@ fail() {
 command -v adb >/dev/null 2>&1 || fail "adb is not available on PATH"
 
 LOGCAT_FILE="$(mktemp)"
-trap 'rm -f "$LOGCAT_FILE"' EXIT
+APP_LOGCAT_FILE="$(mktemp)"
+trap 'rm -f "$LOGCAT_FILE" "$APP_LOGCAT_FILE"' EXIT
 capture_diagnostics() {
   adb logcat -d > "$LOGCAT_FILE" 2>/dev/null || true
   printf '\nRecent Android logcat:\n' | tee -a "$REPORT"
   tail -n 100 "$LOGCAT_FILE" | tee -a "$REPORT"
   if [[ -n "$LAUNCH_PID" ]]; then
+    (adb logcat -d --pid="$LAUNCH_PID" > "$APP_LOGCAT_FILE" 2>/dev/null || true)
     printf '\nApplication logcat for PID %s:\n' "$LAUNCH_PID" | tee -a "$REPORT"
-    (adb logcat -d --pid="$LAUNCH_PID" 2>&1 || true) | tail -n 400 | tee -a "$REPORT"
+    tail -n 400 "$APP_LOGCAT_FILE" | tee -a "$REPORT"
   fi
   printf '\nAndroid crash buffer:\n' | tee -a "$REPORT"
   (adb logcat -b crash -d 2>&1 || true) | tail -n 200 | tee -a "$REPORT"
@@ -62,7 +64,8 @@ if [[ -z "$PROCESS_ID" ]]; then
   capture_diagnostics
   fail "App process exited during the 10-second startup check"
 fi
-if grep -E 'FATAL EXCEPTION|Fatal signal [0-9]+ \(' "$LOGCAT_FILE" >> "$REPORT"; then
+adb logcat -d --pid="$LAUNCH_PID" > "$APP_LOGCAT_FILE"
+if grep -E 'FATAL EXCEPTION|Fatal signal [0-9]+ \(' "$APP_LOGCAT_FILE" >> "$REPORT"; then
   capture_diagnostics
   fail "Android logcat contains a fatal Java or native crash"
 fi
