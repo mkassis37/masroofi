@@ -3,7 +3,7 @@ name: Masroofi Android — Single Phone APK
 on:
   push:
     branches:
-      - migration/no-expo-native-transition-20261208
+      - integration/masroofi-one-branch
   pull_request:
     branches:
       - main
