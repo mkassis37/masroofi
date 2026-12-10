@@ -52,13 +52,14 @@ Record phone model, Android version, app build/commit, date, and outcome. Use a 
 - [ ] Test categories, date filters/reports, sorting, and year rollover.
 - [ ] Close/reopen the app and confirm every test record persists.
 
-### C. Encrypted backup and legacy restore
-- [ ] Create an encrypted backup using a password of at least eight characters and confirm the saved file is an encrypted envelope, not readable ledger JSON.
+### C. JSON backup and legacy encrypted restore
+- [ ] Create a manual JSON backup and confirm it opens as readable JSON. Keep the file private because it is not encrypted.
 - [ ] Restore it into a clean test state and compare entries, accounts, categories, currencies, rollovers, and preferences.
-- [ ] A wrong password, damaged ciphertext, unsupported format, or invalid account/entry references must fail without changing data.
-- [ ] Corrupt a copy of the file; restore must fail without changing data.
-- [ ] Cancel file picker; app remains usable and data unchanged.
-- [ ] Restore the older encrypted backup using its original password; also verify legacy unencrypted JSON compatibility. Compare entry counts, accounts, opening balances, currencies, categories, and dates before relying on the restored data.
+- [ ] A wrong password for a legacy encrypted file, damaged ciphertext, unsupported format, or invalid account/entry references must fail without changing data.
+- [ ] Corrupt a copy of the JSON or encrypted file; restore must fail without changing data.
+- [ ] Cancel the file picker; the app remains usable and data stays unchanged.
+- [ ] Restore an older .shtb encrypted backup using its original password; also verify legacy unencrypted JSON compatibility. Compare entry counts, accounts, opening balances, currencies, categories, and dates before relying on restored data.
+- [ ] Confirm restore first saves a JSON safety copy of the current ledger. Cancel or fail that save; the original ledger must remain unchanged.
 - [ ] Test maximum supported file size and oversized-file rejection.
 
 ### D. App lock and lifecycle
