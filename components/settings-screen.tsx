@@ -153,12 +153,12 @@ export default function SettingsScreen() {
     addCategory(categoryName, categoryColor, categoryIcon);
     setCategoryName("");
   };
-  const doBackup = async (password: string) => {
-    const completed = await createBackup(password);
+  const doBackup = async () => {
+    const completed = await createBackup();
     if (completed) markBackupComplete();
     return completed;
   };
-  const doRestore = (password: string) => restoreBackup(password);
+  const doRestore = () => restoreBackup();
   const doRollover = () => {
     const year = Number(rolloverYearValue);
     if (!Number.isInteger(year) || year < 2000)
@@ -809,11 +809,10 @@ function CurrencyPanel({ items, onSelect, query, setQuery, t, isEn }: any) {
   );
 }
 function BackupPanel({ onBackup, onRestore, t }: {
-  onBackup: (password: string) => Promise<boolean>;
-  onRestore: (password: string) => Promise<boolean>;
+  onBackup: () => Promise<boolean>;
+  onRestore: () => Promise<boolean>;
   t: (ar: string, en: string) => string;
 }) {
-  const [password, setPassword] = useState("");
   const [busy, setBusy] = useState(false);
   const [lockEnabled, setLockEnabledState] = useState(false);
   const [lockSupported, setLockSupported] = useState(false);
@@ -826,7 +825,6 @@ function BackupPanel({ onBackup, onRestore, t }: {
       })
       .catch(() => setLockSupported(false));
   }, []);
-
   const toggleLock = async (enabled: boolean) => {
     try {
       if (!lockSupported) {
@@ -840,61 +838,34 @@ function BackupPanel({ onBackup, onRestore, t }: {
       Alert.alert(t("تعذر تحديث القفل", "Could not update app lock"), error instanceof Error ? error.message : String(error));
     }
   };
-
-  const runBackup = async (action: (password: string) => Promise<boolean>) => {
-    if (password.length < 8) {
-      Alert.alert(t("كلمة المرور قصيرة", "Password is too short"), t("استخدم ثمانية أحرف على الأقل.", "Use at least eight characters."));
-      return;
-    }
+  const run = async (action: () => Promise<boolean>) => {
+    if (busy) return;
     setBusy(true);
     try {
-      const completed = await action(password);
-      if (!completed) {
-        Alert.alert(
-          t("لم تكتمل العملية", "Operation not completed"),
-          t("لم يتم اختيار ملف أو حفظه؛ بقيت البيانات الحالية كما هي.", "No file was selected or saved; your current data remains unchanged."),
-        );
-      }
-      setPassword("");
+      const completed = await action();
+      if (!completed) Alert.alert(t("لم تكتمل العملية", "Operation not completed"), t("لم يتم اختيار ملف أو حفظه؛ بقيت البيانات الحالية كما هي.", "No file was selected or saved; your current data remains unchanged."));
     } finally {
       setBusy(false);
     }
   };
-
   return (
-    <View>
-      {Platform.OS === "android" && <View style={styles.switchRow}>
-        <Text style={styles.rowName}>{t("قفل التطبيق بالبصمة أو قفل الجهاز", "Lock with biometrics or device credential")}</Text>
-        <Switch value={lockEnabled} onValueChange={(value) => void toggleLock(value)} disabled={!lockSupported} trackColor={{ true: "#0F9B8E" }} />
-      </View>}
-      <Text style={styles.panelText}>{t("تُشفّر النسخ الجديدة بكلمة المرور. لنسخة JSON القديمة أدخل كلمة مرور جديدة؛ ستُستخدم لتشفير نسخة الأمان فقط، أما الملف القديم نفسه فغير مشفر.", "New backups are encrypted with your password. For an older JSON file, enter a new password; it protects only the safety copy, while the old file remains unencrypted.")}</Text>
-      <TextInput
-        value={password}
-        onChangeText={setPassword}
-        secureTextEntry
-        autoCapitalize="none"
-        autoCorrect={false}
-        placeholder={t("كلمة مرور النسخة أو نسخة الأمان (8 أحرف على الأقل)", "Backup or safety-copy password (8+ characters)")}
-        style={styles.input}
-      />
-      <Pressable disabled={busy} onPress={() => void runBackup(onBackup)} style={[styles.primary, busy && { opacity: 0.6 }]}>
-        <Text style={styles.primaryText}>
-          {busy ? t("جارٍ العمل…", "Working…") : t("إنشاء نسخة مشفرة", "Create encrypted backup")}
-        </Text>
+    <View style={styles.backupPanel}>
+      {Platform.OS === "android" && (
+        <View style={styles.switchRow}>
+          <Text style={styles.rowName}>{t("قفل التطبيق بالبصمة أو قفل الجهاز", "Lock with biometrics or device credential")}</Text>
+          <Switch value={lockEnabled} onValueChange={(value) => void toggleLock(value)} disabled={!lockSupported} trackColor={{ true: "#0F9B8E" }} />
+        </View>
+      )}
+      <Pressable disabled={busy} onPress={() => void run(onBackup)} style={[styles.primary, styles.backupCreate, busy && { opacity: 0.6 }]}>
+        <Text style={styles.primaryText}>{busy ? t("جارٍ العمل…", "Working…") : t("إنشاء ومشاركة نسخة يدوية", "Create and share manual backup")}</Text>
       </Pressable>
-      <Pressable
-        disabled={busy}
-        onPress={() => void runBackup(onRestore)}
-        style={[styles.primary, { backgroundColor: "#0F9B8E" }]}
-      >
-        <Text style={styles.primaryText}>
-          {t("استعادة نسخة JSON", "Restore JSON backup")}
-        </Text>
+      <Pressable disabled={busy} onPress={() => void run(onRestore)} style={[styles.primary, styles.backupRestore, busy && { opacity: 0.6 }]}>
+        <Text style={styles.primaryText}>{t("استعادة نسخة JSON", "Restore JSON backup")}</Text>
       </Pressable>
+      <Text style={styles.backupHint}>{t("ملف النسخة غير مشفّر ويمكن فتحه وقراءة الأرقام والمبالغ مباشرة. احتفظي به في مكان آمن.", "The backup file is not encrypted; amounts and numbers can be read directly. Store it somewhere safe.")}</Text>
     </View>
   );
 }
-
 const styles = StyleSheet.create({
   eyebrow: { color: "#0F9B8E", fontWeight: "700", textAlign: "right" },
   title: {
@@ -918,27 +889,28 @@ const styles = StyleSheet.create({
     lineHeight: 20,
     marginTop: 5,
   },
-  grid: { gap: 10 },
+  grid: { gap: 12 },
   tile: {
     backgroundColor: "#FFFFFF",
     borderRadius: 17,
-    padding: 14,
+    padding: 17,
+    minHeight: 104,
     flexDirection: "row-reverse",
     alignItems: "center",
     gap: 12,
   },
   tileIcon: {
-    width: 42,
-    height: 42,
-    borderRadius: 14,
+    width: 68,
+    height: 68,
+    borderRadius: 20,
     backgroundColor: "#E1F5F1",
     alignItems: "center",
     justifyContent: "center",
   },
-  tileIconText: { color: "#0F9B8E", fontWeight: "900", fontSize: 19 },
+  tileIconText: { color: "#0F9B8E", fontWeight: "900", fontSize: 27 },
   tileCopy: { flex: 1 },
-  tileTitle: { color: "#17212B", fontWeight: "800", textAlign: "right" },
-  tileSubtitle: { color: "#667085", textAlign: "right", marginTop: 3 },
+  tileTitle: { color: "#17212B", fontWeight: "800", textAlign: "right", fontSize: 18 },
+  tileSubtitle: { color: "#667085", textAlign: "right", marginTop: 5, fontSize: 14 },
   chevron: { color: "#98A2B3", fontSize: 24 },
   backdrop: {
     flex: 1,
@@ -1052,6 +1024,10 @@ const styles = StyleSheet.create({
     marginVertical: 14,
   },
   history: { color: "#667085", textAlign: "right", marginTop: 8 },
+  backupPanel: { paddingTop: 4, paddingBottom: 12 },
+  backupCreate: { minHeight: 64, justifyContent: "center", borderRadius: 17, marginTop: 12 },
+  backupRestore: { minHeight: 64, justifyContent: "center", borderRadius: 17, backgroundColor: "#0F9B8E", marginTop: 8 },
+  backupHint: { color: "#667085", textAlign: "right", lineHeight: 21, marginTop: 10 },
   switchRow: {
     flexDirection: "row-reverse",
     justifyContent: "space-between",
