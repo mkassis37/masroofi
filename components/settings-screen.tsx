@@ -33,6 +33,7 @@ type Panel =
   | "rollover"
   | "about"
   | "google"
+  | "categories"
   | "currency"
   | null;
 
@@ -185,7 +186,9 @@ export default function SettingsScreen() {
               ? t("ربط حساب Google", "Connect Google")
               : panel === "currency"
                 ? t("اختيار العملة", "Choose currency")
-                : t("عن التطبيق", "About");
+                : panel === "categories"
+                  ? t("تصنيفات المصروفات", "Expense categories")
+                  : t("عن التطبيق", "About");
   return (
     <ScreenContainer className="px-5 pt-5">
       <ScrollView
@@ -268,11 +271,11 @@ export default function SettingsScreen() {
             title={t("تصنيفات المصروفات", "Expense categories")}
             subtitle={t("ألوان وأيقونات مخصصة", "Custom colors and icons")}
             icon="✦"
-            onPress={() => setPanel("accounts")}
+            onPress={() => setPanel("categories")}
             scale={scale}
           />
           <SettingTile
-            title={t("عن مصروفي", "About Masroofi")}
+            title={t("عن مصروفي", "About Masroofi")
             subtitle={t("الإصدار واسم المصمم", "Version and designer")}
             icon="i"
             onPress={() => setPanel("about")}
@@ -321,6 +324,15 @@ export default function SettingsScreen() {
                   setEditingName={setEditingName}
                   rename={rename}
                   removeBank={removeBank}
+                  currency={currency}
+                  language={language}
+                  numberStyle={numberStyle}
+                  t={t}
+                  scale={scale}
+                />
+              )}{" "}
+              {panel === "categories" && (
+                <CategoriesPanel
                   categories={categories}
                   categoryName={categoryName}
                   setCategoryName={setCategoryName}
@@ -330,11 +342,7 @@ export default function SettingsScreen() {
                   setCategoryIcon={setCategoryIcon}
                   saveCategory={saveCategory}
                   deleteCategory={deleteCategory}
-                  currency={currency}
-                  language={language}
-                  numberStyle={numberStyle}
                   t={t}
-                  scale={scale}
                 />
               )}{" "}
               {panel === "appearance" && (
@@ -506,15 +514,6 @@ function AccountsPanel(props: any) {
     setEditingName,
     rename,
     removeBank,
-    categories,
-    categoryName,
-    setCategoryName,
-    categoryColor,
-    setCategoryColor,
-    categoryIcon,
-    setCategoryIcon,
-    saveCategory,
-    deleteCategory,
     currency,
     language,
     numberStyle,
@@ -605,6 +604,31 @@ function AccountsPanel(props: any) {
           )}
         </View>
       ))}
+    </View>
+  );
+}
+
+function CategoriesPanel(props: any) {
+  const { categories, categoryName, setCategoryName, categoryColor, setCategoryColor, categoryIcon, setCategoryIcon, saveCategory, deleteCategory, t } = props;
+  return (
+    <View>
+      <Text style={styles.panelText}>{t("رتّبي مصروفاتك ضمن تصنيفات واضحة لتسهيل البحث والتقارير.", "Organize spending into clear categories for easier search and reporting.")}</Text>
+      <Text style={styles.panelSection}>{t("إضافة تصنيف جديد", "Add a new category")}</Text>
+      <TextInput value={categoryName} onChangeText={setCategoryName} placeholder={t("اسم التصنيف", "Category name")} style={styles.input} />
+      <View style={styles.choices}>
+        {["#0F9B8E", "#3B82F6", "#C88A16", "#8B5CF6", "#D95D55"].map((color) => (
+          <Pressable key={color} onPress={() => setCategoryColor(color)} style={[styles.dot, { backgroundColor: color }, categoryColor === color && styles.dotActive]} />
+        ))}
+      </View>
+      <View style={styles.choices}>
+        {["●", "◆", "▣", "✦", "★", "◉", "▲"].map((icon) => (
+          <Pressable key={icon} onPress={() => setCategoryIcon(icon)} style={[styles.iconChoice, categoryIcon === icon && styles.iconActive]}>
+            <Text style={{ color: "#17365D" }}>{icon}</Text>
+          </Pressable>
+        ))}
+      </View>
+      <Pressable onPress={saveCategory} style={styles.primary}><Text style={styles.primaryText}>{t("إضافة التصنيف", "Add category")}</Text></Pressable>
+      <Text style={styles.panelSection}>{t("التصنيفات الحالية", "Current categories")}</Text>
       <Text style={styles.panelSection}>
         {t("تصنيفات المصروفات", "Expense categories")}
       </Text>
@@ -667,9 +691,11 @@ function AccountsPanel(props: any) {
           )}
         </View>
       ))}
+
     </View>
   );
 }
+
 function AppearancePanel({
   language,
   setLanguage,
