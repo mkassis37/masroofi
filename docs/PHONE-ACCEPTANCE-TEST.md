@@ -4,7 +4,7 @@ Target: the owner's personal Android phone only. This is an internal acceptance 
 
 ## Safety rules
 - Use synthetic test records only. Do not enter real financial information during authentication/cloud tests.
-- Before starting, create and verify a separate readable JSON backup file. Keep the old app and its data intact until the imported records are checked.
+- Before starting, create and verify a separate encrypted backup. Keep its password and keep the old app and its data intact until the imported records are checked.
 - Never test restore against the only copy of valuable data.
 - Do not paste OAuth codes, access tokens, session tokens, passwords, or backup contents into issues, chat, or logs.
 - Do not claim a test passed unless it was completed on the physical phone and the observed result was recorded.
@@ -30,7 +30,7 @@ Target: the owner's personal Android phone only. This is an internal acceptance 
 - [ ] Verify wrong password, corrupted ciphertext, unknown format, and oversized payload leave local data unchanged.
 - [ ] Verify cloud save failure, offline state, and retry behavior.
 - [ ] Verify account isolation: one signed-in account cannot read or overwrite another account's cloud copy.
-- [ ] Verify restore first creates a recoverable readable JSON safety copy and cancellation/failure to save it prevents replacement.
+- [ ] Verify restore first creates a recoverable encrypted safety copy using the entered password and cancellation/failure to save it prevents replacement.
 - [ ] Verify preferences sync does not overwrite a newer remote snapshot; test conflict response.
 
 ## Single physical-phone test session (after the two review gates are resolved)
@@ -52,13 +52,13 @@ Record phone model, Android version, app build/commit, date, and outcome. Use a 
 - [ ] Test categories, date filters/reports, sorting, and year rollover.
 - [ ] Close/reopen the app and confirm every test record persists.
 
-### C. Local readable JSON backup and restore
-- [ ] Create a normal unencrypted JSON backup through Android document picker and confirm the file opens as readable JSON.
+### C. Encrypted backup and legacy restore
+- [ ] Create an encrypted backup using a password of at least eight characters and confirm the saved file is an encrypted envelope, not readable ledger JSON.
 - [ ] Restore it into a clean test state and compare entries, accounts, categories, currencies, rollovers, and preferences.
-- [ ] Malformed JSON, an unsupported schema, or invalid account/entry references must fail without changing data.
+- [ ] A wrong password, damaged ciphertext, unsupported format, or invalid account/entry references must fail without changing data.
 - [ ] Corrupt a copy of the file; restore must fail without changing data.
 - [ ] Cancel file picker; app remains usable and data unchanged.
-- [ ] Restore the JSON backup exported by the previous Expo app; compare entry counts, accounts, opening balances, currencies, categories, and dates before relying on it.
+- [ ] Restore the older encrypted backup using its original password; also verify legacy unencrypted JSON compatibility. Compare entry counts, accounts, opening balances, currencies, categories, and dates before relying on the restored data.
 - [ ] Test maximum supported file size and oversized-file rejection.
 
 ### D. App lock and lifecycle
