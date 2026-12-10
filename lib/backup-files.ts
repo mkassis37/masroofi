@@ -2,9 +2,9 @@ import { Platform } from "react-native";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import { nativeBridge } from "@/lib/native-bridge";
 
-const SAFETY_BACKUP_KEY = "masroofi-encrypted-safety-backup-v1";
+const SAFETY_BACKUP_KEY = "masroofi-safety-backup-json-v1";
 
-export async function saveEncryptedBackupFile(contents: string, fileName: string): Promise<boolean> {
+export async function saveBackupFile(contents: string, fileName: string): Promise<boolean> {
   if (Platform.OS === "android") {
     return (await nativeBridge.createBackupFile(contents, fileName)) !== null;
   }
@@ -24,7 +24,7 @@ export async function saveEncryptedBackupFile(contents: string, fileName: string
   return true;
 }
 
-export async function chooseEncryptedBackupFile(): Promise<string | null> {
+export async function chooseBackupFile(): Promise<string | null> {
   if (Platform.OS === "android") return nativeBridge.restoreBackupFile();
   if (Platform.OS !== "web" || typeof document === "undefined") {
     throw new Error("Backup files are supported on Android and in a web browser.");
@@ -51,11 +51,11 @@ export async function chooseEncryptedBackupFile(): Promise<string | null> {
   });
 }
 
-export async function writeEncryptedSafetyBackup(contents: string): Promise<void> {
+export async function writeSafetyBackup(contents: string): Promise<void> {
   const fileName = `masroofi-safety-${new Date().toISOString().slice(0, 10)}.json`;
   const saved = await saveEncryptedBackupFile(contents, fileName);
   if (!saved) {
-    throw new Error("The encrypted safety copy was not saved. Existing data was not changed.");
+    throw new Error("The JSON safety copy was not saved. Existing data was not changed.");
   }
   if (Platform.OS === "web") await AsyncStorage.setItem(SAFETY_BACKUP_KEY, contents);
 }
