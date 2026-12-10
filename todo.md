@@ -252,7 +252,7 @@
 
 - [x] تحديث مهارة expo-release-ota بسير تشخيص فشل APK ومطابقة owner وslug وEAS Project ID ومتابعة طابور EAS.
 
-## React Native CLI / إزالة Expo — تحديث 2026-12-09
+## React Native CLI / إزالة Expo — تحديث 2026-12-10
 
 - [x] نقل البناء إلى React Native CLI وMetro، وإعداد Gradle Wrapper وAndroid Native.
 - [x] إزالة اعتماديات Expo التشغيلية وإعداداتها؛ فاحص المشروع لم يجد حزم Expo معلنة أو مثبتة.
@@ -269,7 +269,12 @@
 - [x] دفع commits الترحيل والإصلاحات إلى `migration/no-expo-native-transition-20261208` دون تعديل `main` أو دمج PR.
 - [x] اجتاز GitHub Actions رقم 48238750142 تثبيت lockfile وTypeScript والاختبارات وESLint وMetro وبناء Debug/Release وفحص ZIP وELF لصفحات 16 KB.
 - [x] تحديث `docs/native-migration-inventory.md` بنتائج Actions وروابط الفرع والـcommits والـAPK والتقرير والبصمات.
-- [ ] اختبار التدفقات الأصلية على جهاز Android أو محاكي.
+- [x] تثبيت NDK `27.1.12297006` وتشغيل New Architecture اللازمة لـReanimated 4 وWorklets.
+- [x] اجتاز Actions رقم 48484123169 تثبيت lockfile وTypeScript والاختبارات وESLint وMetro وبناء APK الهاتف وDebug/Release وAPK x86_64.
+- [x] اجتازت مكتبات 64-bit محاذاة ELF 16 KB ومحاذاة ZIP؛ أبلغ محاكي Android 15 `PAGE_SIZE=16384` ونجح تثبيت التطبيق وإطلاقه وبقاؤه 10 ثوانٍ.
+- [x] حصر تشخيص FATAL في PID التطبيق لتجاهل انهيارات خدمات النظام غير المتعلقة بالتطبيق.
+- [x] حفظ APKs وتقارير 16 KB وسجلات CI في Artifact `masroofi-phone-debug-55` حتى 24 ديسمبر 2026.
+- [ ] اختبار تدفقات SAF والمصادقة وHaptics وSplashScreen على جهاز Android فعلي.
 - [ ] تشفير نسخ الحساب السحابية من جهة التطبيق؛ النسخ الحالية تُرفع كـJSON غير مشفر وتظهر موافقة قبل الرفع.
 - [ ] تحديد مزود واستضافة ومفاتيح OTA ثم تطبيق بديل واختباره؛ فاحص APK لا ينفذ تحديث JavaScript أثناء التشغيل.
 - [ ] توقيع APK وإعداد نشر GitHub Release مستقل.
