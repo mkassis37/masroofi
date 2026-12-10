@@ -14,6 +14,7 @@ import { chooseBackupFile, saveBackupFile, writeSafetyBackup } from "./backup-fi
 import { decryptBackupPayload } from "./backup-crypto";
 import {
   calculateAccountBalances,
+  availableBalanceForEditedTransfer,
   calculateAccountBalancesByCurrency,
   calculateBalances,
   calculateCurrencyTotals,
@@ -93,7 +94,7 @@ type FinanceContextValue = {
   updateEntry: (
     id: string,
     patch: Partial<Omit<FinancialEntry, "id" | "createdAt">>,
-  ) => void;
+  ) => boolean;
   deleteEntry: (id: string) => void;
   setOpeningBalances: (cash: number, bank: number) => void;
   addBankAccount: (name: string, openingBalance: number) => void;
@@ -512,17 +513,48 @@ export function FinanceProvider({ children }: { children: React.ReactNode }) {
           ...current,
         ]);
       },
-      updateEntry: (id, patch) =>
+      updateEntry: (id, patch) => {
+        const existing = entries.find((entry) => entry.id === id);
+        if (!existing) return false;
+        const candidate = { ...existing, ...patch };
+        if (
+          !isValidAmount(candidate.amount) ||
+          !candidate.note.trim() ||
+          !isValidDate(candidate.date)
+        ) return false;
+
+        if (candidate.type === "transfer") {
+          const fromId = candidate.fromAccountId;
+          const toId = candidate.toAccountId;
+          if (!fromId || !toId || fromId === toId) return false;
+          const fromAccount = accounts.find((account) => account.id === fromId);
+          const toAccount = accounts.find((account) => account.id === toId);
+          if (!fromAccount || !toAccount) return false;
+          const code = findCurrency(candidate.currencyCode ?? currencyCode).code;
+          const currentSourceBalance = accountBalancesByCurrency[code]?.[fromId] ?? 0;
+          const available = availableBalanceForEditedTransfer(
+            currentSourceBalance,
+            existing,
+            fromId,
+          );
+          if (candidate.amount > available) return false;
+          candidate.accountId = fromId;
+          candidate.account = fromAccount.kind;
+          candidate.currencyCode = code;
+        } else {
+          const accountId = candidate.accountId ?? candidate.account;
+          const selectedAccount = accounts.find((account) => account.id === accountId);
+          if (!selectedAccount) return false;
+          candidate.accountId = selectedAccount.id;
+          candidate.account = selectedAccount.kind;
+          candidate.currencyCode = findCurrency(candidate.currencyCode ?? currencyCode).code;
+        }
+
         setEntries((current) =>
-          current.map((entry) =>
-            entry.id === id &&
-            isValidAmount(patch.amount ?? entry.amount) &&
-            Boolean((patch.note ?? entry.note).trim()) &&
-            isValidDate(patch.date ?? entry.date)
-              ? { ...entry, ...patch, amount: patch.amount ?? entry.amount }
-              : entry,
-          ),
-        ),
+          current.map((entry) => entry.id === id ? candidate : entry),
+        );
+        return true;
+      },
       deleteEntry: (id) =>
         setEntries((current) => current.filter((entry) => entry.id !== id)),
       setOpeningBalances: (cash, bank) =>
