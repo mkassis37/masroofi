@@ -79,7 +79,9 @@ class MainActivity : ReactActivity() {
         }
 
         startupHandler.postDelayed(startupTimeout, STARTUP_TIMEOUT_MS)
-        super.onCreate(savedInstanceState)
+        // react-native-screens manages its own screen stack and must not have
+        // Android restore stale ScreenStackFragments from a previous process.
+        super.onCreate(null)
         showPreviousCrashReportIfAvailable()
     }
 
