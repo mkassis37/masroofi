@@ -71,8 +71,9 @@ function MainTabs() {
       tabBarActiveTintColor: colors.tint,
       headerShown: false,
       tabBarButton: props => <HapticTab {...props} />,
-      tabBarStyle: { paddingTop: 8, paddingBottom: bottomPadding, height: 56 + bottomPadding, backgroundColor: colors.background, borderTopColor: colors.border, borderTopWidth: 0.5 },
-      tabBarLabelStyle: { fontFamily: "System", fontSize: 11 },
+      tabBarStyle: { paddingTop: 9, paddingBottom: bottomPadding, height: 64 + bottomPadding, backgroundColor: colors.background, borderTopColor: "transparent", borderTopWidth: 0, elevation: 14, shadowColor: "#17365D", shadowOpacity: 0.08, shadowRadius: 16, shadowOffset: { width: 0, height: -4 } },
+      tabBarLabelStyle: { fontFamily: "System", fontSize: 11, fontWeight: "700", marginTop: 2 },
+      tabBarIconStyle: { marginTop: 1 },
     }}>
       <Tabs.Screen name="Home" component={HomeScreen} options={{ title: t("ملخص"), tabBarIcon: ({ color }) => <IconSymbol size={24} name="house.fill" color={color} /> }} />
       <Tabs.Screen name="Entries" component={EntriesScreen} options={{ title: t("الدفتر"), tabBarIcon: ({ color }) => <IconSymbol size={24} name="receipt.fill" color={color} /> }} />
