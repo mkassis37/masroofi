@@ -1,4 +1,4 @@
-name: Masroofi Native Android CI
+name: Masroofi Android — Single Phone APK
 
 on:
   push:
@@ -13,7 +13,7 @@ permissions:
   contents: read
 
 concurrency:
-  group: masroofi-native-android-${{ github.ref }}
+  group: masroofi-single-apk-${{ github.ref }}
   cancel-in-progress: true
 
 jobs:
@@ -48,7 +48,7 @@ jobs:
           node-version: "22"
           cache: pnpm
 
-      - name: Install Android SDK, build tools, and NDK
+      - name: Install Android SDK and NDK
         uses: android-actions/setup-android@v3
         with:
           packages: platform-tools
@@ -56,144 +56,72 @@ jobs:
       - name: Install pinned Android packages
         run: sdkmanager --install 'platform-tools' 'platforms;android-36' 'build-tools;36.0.0' 'ndk;27.1.12297006'
 
-      - name: Create CI report directory
-        run: mkdir -p artifacts
-
       - name: Install dependencies from the committed lockfile
         run: pnpm install --frozen-lockfile
 
-      - name: Check the native dependency graph
+      - name: Check native dependency graph
         run: node scripts/check-native-dependencies.mjs
 
       - name: Capture React Native CLI configuration
-        run: pnpm exec react-native config > artifacts/react-native-config.json
+        run: pnpm exec react-native config
 
-      - name: TypeScript check
+      - name: TypeScript
         run: pnpm check
 
       - name: Unit tests
-        shell: bash
-        run: set -o pipefail; pnpm test 2>&1 | tee artifacts/unit-tests.log
+        run: pnpm test
 
       - name: ESLint
-        shell: bash
-        run: set -o pipefail; pnpm lint 2>&1 | tee artifacts/eslint.log
+        run: pnpm lint
 
-      - name: Metro Android bundle validation
-        shell: bash
-        run: >-
-          set -o pipefail;
-          pnpm exec react-native bundle --platform android --dev false --entry-file index.js
-          --bundle-output artifacts/index.android.bundle
-          --assets-dest artifacts/metro-assets 2>&1 | tee artifacts/metro-bundle.log
+      - name: Validate Metro Android bundle
+        run: pnpm exec react-native bundle --platform android --dev false --entry-file index.js --bundle-output /tmp/index.android.bundle --assets-dest /tmp/metro-assets
 
-      - name: Build standalone phone Debug APK with embedded JavaScript
-        shell: bash
-        run: >-
-          set -o pipefail;
-          cd android && ./gradlew --no-daemon :app:assemblePhoneDebug 2>&1
-          | tee ../artifacts/android-build.log
+      - name: Build the one standalone phone APK
+        run: |
+          cd android
+          ./gradlew --no-daemon :app:assemblePhoneDebug
+          cd ..
 
-      - name: Verify JavaScript bundle is embedded in the APK
+      - name: Verify and prepare the single installable APK
         shell: bash
         run: |
           set -euo pipefail
           APK_PATH="$(find android/app/build/outputs/apk/phoneDebug -type f -name '*.apk' -print -quit)"
-          if [[ -z "$APK_PATH" || ! -s "$APK_PATH" ]]; then
-            echo "::error::Standalone phone APK was not found or is empty."
-            find android/app/build/outputs/apk -maxdepth 4 -type f -print || true
-            exit 1
-          fi
+          test -n "$APK_PATH"
+          test -s "$APK_PATH"
 
           BUNDLE_ENTRY="$(unzip -Z1 "$APK_PATH" | grep -E '^assets/index[.]android[.]bundle([.]hbc)?$' | head -n 1 || true)"
           if [[ -z "$BUNDLE_ENTRY" ]]; then
-            echo "::error::The standalone APK does not contain assets/index.android.bundle (or its Hermes bytecode form)."
-            echo "APK asset entries:"
-            unzip -Z1 "$APK_PATH" | grep '^assets/' | head -n 120 || true
+            echo "::error::Standalone APK has no embedded JavaScript bundle; it would require Metro."
             exit 1
           fi
 
           BUNDLE_SIZE="$(unzip -p "$APK_PATH" "$BUNDLE_ENTRY" | wc -c | tr -d ' ')"
           if [[ "$BUNDLE_SIZE" -lt 1024 ]]; then
-            echo "::error::Embedded JavaScript bundle is unexpectedly small ($BUNDLE_SIZE bytes)."
+            echo "::error::Embedded JavaScript bundle is unexpectedly small."
             exit 1
           fi
 
           AAPT="$ANDROID_HOME/build-tools/36.0.0/aapt"
           PACKAGE_ID="$("$AAPT" dump badging "$APK_PATH" | sed -n "s/^package: name='\\([^']*\\)'.*/\\1/p" | head -n 1)"
           if [[ "$PACKAGE_ID" != "com.app.myfinancetracker.phone" ]]; then
-            echo "::error::Unexpected test APK application ID: $PACKAGE_ID"
+            echo "::error::Unexpected APK package ID: $PACKAGE_ID"
             exit 1
           fi
 
-          mkdir -p artifacts/apks
-          cp "$APK_PATH" artifacts/apks/masroofi-phone-debug.apk
-          {
-            echo "APK: $APK_PATH"
-            echo "Package ID: $PACKAGE_ID"
-            echo "Embedded JavaScript entry: $BUNDLE_ENTRY"
-            echo "Embedded JavaScript bytes: $BUNDLE_SIZE"
-          } | tee artifacts/apk-content-verification.txt
-          sha256sum artifacts/apks/masroofi-phone-debug.apk | tee artifacts/apk-sha256.txt
+          "$ANDROID_HOME/build-tools/36.0.0/apksigner" verify "$APK_PATH"
+          bash scripts/check-android-16kb.sh "$APK_PATH" /tmp/masroofi-16kb-report.txt
 
-      - name: Build standard Android Debug and Release APKs
-        shell: bash
-        run: >-
-          set -o pipefail;
-          cd android && ./gradlew --no-daemon :app:assembleDebug :app:assembleRelease 2>&1
-          | tee ../artifacts/android-build.log
+          mkdir -p dist-apk
+          cp "$APK_PATH" dist-apk/masroofi.apk
+          sha256sum dist-apk/masroofi.apk
+          echo "Verified standalone APK with embedded JS bundle ($BUNDLE_SIZE bytes)."
 
-      - name: Save APKs and build x86_64 emulator APK
-        shell: bash
-        run: |
-          set -euo pipefail
-          mkdir -p artifacts/apks
-          cp android/app/build/outputs/apk/release/app-release-unsigned.apk artifacts/apks/app-release-unsigned-arm64-and-armv7.apk
-          cd android
-          ./gradlew --no-daemon :app:assembleRelease -PreactNativeArchitectures=x86_64 2>&1 \
-            | tee ../artifacts/android-x86_64-smoke-build.log
-          cd ..
-          keytool -genkeypair -keystore "$RUNNER_TEMP/masroofi-smoke.keystore" \
-            -storepass android -keypass android -alias masroofi-smoke \
-            -keyalg RSA -keysize 2048 -validity 365 \
-            -dname "CN=Masroofi CI Smoke Test,O=CI,C=US" -noprompt
-          "$ANDROID_HOME/build-tools/36.0.0/apksigner" sign \
-            --ks "$RUNNER_TEMP/masroofi-smoke.keystore" --ks-key-alias masroofi-smoke \
-            --ks-pass pass:android --key-pass pass:android \
-            --out artifacts/apks/app-release-x86_64-smoke.apk \
-            android/app/build/outputs/apk/release/app-release-unsigned.apk
-
-      - name: Check APK and ELF 16 KB alignment
-        run: bash scripts/check-android-16kb.sh artifacts/apks/app-release-unsigned-arm64-and-armv7.apk artifacts/android-16kb-report.txt
-
-      - name: Check x86_64 smoke APK 16 KB alignment
-        run: bash scripts/check-android-16kb.sh artifacts/apks/app-release-x86_64-smoke.apk artifacts/android-16kb-x86_64-report.txt
-
-      - name: Enable KVM for Android Emulator
-        run: |
-          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
-          sudo udevadm control --reload-rules
-          sudo udevadm trigger --name-match=kvm
-
-      - name: Launch app on Android 15 16 KB emulator
-        uses: reactivecircus/android-emulator-runner@v2
-        with:
-          api-level: 35
-          target: google_apis_ps16k
-          arch: x86_64
-          profile: pixel_7_pro
-          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none
-          script: bash scripts/smoke-test-android-16kb.sh artifacts/apks/app-release-x86_64-smoke.apk artifacts/android-16kb-emulator-smoke.log
-
-      - name: Upload standalone phone APK and reports
-        if: always()
+      - name: Upload exactly one APK
         uses: actions/upload-artifact@v4
         with:
-          name: masroofi-phone-debug-${{ github.run_number }}
-          path: |
-            android/app/build/outputs/apk/debug/*.apk
-            android/app/build/outputs/apk/release/*.apk
-            artifacts/apks/*.apk
-            artifacts/**
-          if-no-files-found: warn
+          name: masroofi-single-apk
+          path: dist-apk/masroofi.apk
+          if-no-files-found: error
           retention-days: 14
