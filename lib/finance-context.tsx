@@ -11,7 +11,7 @@ import React, {
 import { Alert, Platform, Share } from "react-native";
 import { isEncryptedBackupPayload } from "./backup-crypto";
 import { BACKUP_VERSION, isValidBackup } from "./backup-validation";
-import { chooseEncryptedBackupFile, saveEncryptedBackupFile, writeEncryptedSafetyBackup } from "./backup-files";
+import { chooseBackupFile, saveBackupFile, writeSafetyBackup } from "./backup-files";
 import {
   calculateAccountBalances,
   calculateAccountBalancesByCurrency,
@@ -737,7 +737,7 @@ export function FinanceProvider({ children }: { children: React.ReactNode }) {
             entries, accounts, categories, currencyCode, yearlyRollovers,
             preferences: { language, numberStyle, updatedAt: preferencesUpdatedAt },
           }, null, 2);
-          await writeEncryptedSafetyBackup(current);
+          await writeSafetyBackup(current);
           await persistRestoredLedger(
             backup.entries.map((entry) => normalizeEntry(entry, restoredCurrency)),
             backup.accounts.map((account) => normalizeAccount(account, restoredCurrency)),
@@ -766,7 +766,7 @@ export function FinanceProvider({ children }: { children: React.ReactNode }) {
         }, null, 2);
         try {
           const fileName = `masroofi-backup-${new Date().toISOString().slice(0, 10)}.json`;
-          const saved = await saveEncryptedBackupFile(payload, fileName);
+          const saved = await saveBackupFile(payload, fileName);
           if (saved) Alert.alert(t("تم إنشاء النسخة", "Backup created"), t("تم حفظ ملف JSON عادي قابل للقراءة دون تشفير.", "A readable, unencrypted JSON backup was saved."));
           return saved;
         } catch (error) {
