@@ -58,7 +58,7 @@ export function CloudSync() {
       return;
     }
     setRestoreBusy(true);
-    const restored = await restoreLocalPayload(pendingCloudPayload, safetyPassword);
+    const restored = await restoreLocalPayload(pendingCloudPayload);
     setRestoreBusy(false);
     setPendingCloudPayload(null);
     setSafetyPassword("");
