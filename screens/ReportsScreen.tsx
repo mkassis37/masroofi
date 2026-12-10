@@ -60,10 +60,16 @@ export default function ReportsScreen() {
   );
   const income = totalsByCurrency(visible, "debit");
   const expense = totalsByCurrency(visible, "credit");
+  const transfers = totalsByCurrency(visible, "transfer");
   const currencyCodes = Array.from(
-    new Set([...Object.keys(income), ...Object.keys(expense)]),
+    new Set([
+      ...Object.keys(income),
+      ...Object.keys(expense),
+      ...Object.keys(transfers),
+    ]),
   );
   const selectedCurrency = currencyFilter === "all" ? null : currencyFilter;
+  const chartCurrency = selectedCurrency ?? currency.code;
   const money = (value: number, code = selectedCurrency ?? currency.code) =>
     formatMoney(
       value,
@@ -71,8 +77,9 @@ export default function ReportsScreen() {
       language,
       numberStyle,
     );
+  // A chart must never add amounts from different currencies into one denominator.
   const totalFor = (totals: Record<string, number>) =>
-    Object.values(totals).reduce((sum, value) => sum + value, 0);
+    totals[chartCurrency] ?? 0;
   const cashExpense = visible
     .filter((e) => e.type === "credit" && e.account === "cash")
     .reduce<Record<string, number>>((totals, entry) => {
@@ -231,6 +238,15 @@ export default function ReportsScreen() {
                 {Object.entries(expense).map(([code, value]) => (
                   <Text key={code} style={[styles.value, { color: "#D95D55" }]}>
                     -{money(value, code)} · {code}
+                  </Text>
+                ))}
+              </View>
+              <View style={styles.divider} />
+              <View style={styles.summaryItem}>
+                <Text style={styles.label}>{t("التحويلات")}</Text>
+                {Object.entries(transfers).map(([code, value]) => (
+                  <Text key={code} style={[styles.value, { color: "#17365D" }]}>
+                    {money(value, code)} · {code}
                   </Text>
                 ))}
               </View>
