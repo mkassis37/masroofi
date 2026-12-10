@@ -4,7 +4,7 @@ import { findCurrency } from "./currencies";
 import { formatDate, formatNumber } from "./number-format";
 import type { FinancialAccount, FinancialEntry } from "./finance-context";
 
-type PdfRow = { cells: string[] };
+type PdfRow = { rtl?: boolean; cells: string[] };
 
 export async function generateAndSharePdf(
   title: string,
