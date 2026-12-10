@@ -609,29 +609,17 @@ function AccountsPanel(props: any) {
 }
 
 function CategoriesPanel(props: any) {
-  const { categories, categoryName, setCategoryName, categoryColor, setCategoryColor, categoryIcon, setCategoryIcon, saveCategory, deleteCategory, t } = props;
+  const {
+    categories, categoryName, setCategoryName, categoryColor,
+    setCategoryColor, categoryIcon, setCategoryIcon, saveCategory,
+    deleteCategory, t,
+  } = props;
   return (
     <View>
-      <Text style={styles.panelText}>{t("رتّبي مصروفاتك ضمن تصنيفات واضحة لتسهيل البحث والتقارير.", "Organize spending into clear categories for easier search and reporting.")}</Text>
-      <Text style={styles.panelSection}>{t("إضافة تصنيف جديد", "Add a new category")}</Text>
-      <TextInput value={categoryName} onChangeText={setCategoryName} placeholder={t("اسم التصنيف", "Category name")} style={styles.input} />
-      <View style={styles.choices}>
-        {["#0F9B8E", "#3B82F6", "#C88A16", "#8B5CF6", "#D95D55"].map((color) => (
-          <Pressable key={color} onPress={() => setCategoryColor(color)} style={[styles.dot, { backgroundColor: color }, categoryColor === color && styles.dotActive]} />
-        ))}
-      </View>
-      <View style={styles.choices}>
-        {["●", "◆", "▣", "✦", "★", "◉", "▲"].map((icon) => (
-          <Pressable key={icon} onPress={() => setCategoryIcon(icon)} style={[styles.iconChoice, categoryIcon === icon && styles.iconActive]}>
-            <Text style={{ color: "#17365D" }}>{icon}</Text>
-          </Pressable>
-        ))}
-      </View>
-      <Pressable onPress={saveCategory} style={styles.primary}><Text style={styles.primaryText}>{t("إضافة التصنيف", "Add category")}</Text></Pressable>
-      <Text style={styles.panelSection}>{t("التصنيفات الحالية", "Current categories")}</Text>
-      <Text style={styles.panelSection}>
-        {t("تصنيفات المصروفات", "Expense categories")}
+      <Text style={styles.panelText}>
+        {t("رتّبي مصروفاتك ضمن تصنيفات واضحة لتسهيل البحث والتقارير.", "Organize spending into clear categories for easier search and reporting.")}
       </Text>
+      <Text style={styles.panelSection}>{t("إضافة تصنيف جديد", "Add a new category")}</Text>
       <TextInput
         value={categoryName}
         onChangeText={setCategoryName}
@@ -639,59 +627,39 @@ function CategoriesPanel(props: any) {
         style={styles.input}
       />
       <View style={styles.choices}>
-        {["#0F9B8E", "#3B82F6", "#C88A16", "#8B5CF6", "#D95D55"].map(
-          (color) => (
-            <Pressable
-              key={color}
-              onPress={() => setCategoryColor(color)}
-              style={[
-                styles.dot,
-                { backgroundColor: color },
-                categoryColor === color && styles.dotActive,
-              ]}
-            />
-          ),
-        )}
+        {["#0F9B8E", "#3B82F6", "#C88A16", "#8B5CF6", "#D95D55"].map((color) => (
+          <Pressable
+            key={color}
+            onPress={() => setCategoryColor(color)}
+            style={[styles.dot, { backgroundColor: color }, categoryColor === color && styles.dotActive]}
+          />
+        ))}
       </View>
       <View style={styles.choices}>
         {["●", "◆", "▣", "✦", "★", "◉", "▲"].map((icon) => (
           <Pressable
             key={icon}
             onPress={() => setCategoryIcon(icon)}
-            style={[
-              styles.iconChoice,
-              categoryIcon === icon && styles.iconActive,
-            ]}
+            style={[styles.iconChoice, categoryIcon === icon && styles.iconActive]}
           >
-            <Text>{icon}</Text>
+            <Text style={{ color: "#17365D" }}>{icon}</Text>
           </Pressable>
         ))}
       </View>
       <Pressable onPress={saveCategory} style={styles.primary}>
-        <Text style={styles.primaryText}>
-          {t("إضافة التصنيف", "Add category")}
-        </Text>
+        <Text style={styles.primaryText}>{t("إضافة التصنيف", "Add category")}</Text>
       </Pressable>
+      <Text style={styles.panelSection}>{t("التصنيفات الحالية", "Current categories")}</Text>
       {categories.map((category: any) => (
         <View key={category.id} style={styles.rowLine}>
-          <Text style={styles.rowName}>
-            {category.icon} {category.name}
-          </Text>
-          {![
-            "food",
-            "transport",
-            "bills",
-            "shopping",
-            "health",
-            "other",
-          ].includes(category.id) && (
+          <Text style={styles.rowName}>{category.icon} {category.name}</Text>
+          {!["food", "transport", "bills", "shopping", "health", "other"].includes(category.id) && (
             <Pressable onPress={() => deleteCategory(category.id)}>
               <Text style={styles.delete}>{t("حذف", "Delete")}</Text>
             </Pressable>
           )}
         </View>
       ))}
-
     </View>
   );
 }
