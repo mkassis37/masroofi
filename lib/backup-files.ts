@@ -53,7 +53,7 @@ export async function chooseBackupFile(): Promise<string | null> {
 
 export async function writeSafetyBackup(contents: string): Promise<void> {
   const fileName = `masroofi-safety-${new Date().toISOString().slice(0, 10)}.json`;
-  const saved = await saveEncryptedBackupFile(contents, fileName);
+  const saved = await saveBackupFile(contents, fileName);
   if (!saved) {
     throw new Error("The JSON safety copy was not saved. Existing data was not changed.");
   }
