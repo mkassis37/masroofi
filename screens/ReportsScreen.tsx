@@ -23,7 +23,7 @@ function totalsByCurrency(
 }
 
 export default function ReportsScreen() {
-  const { entries, currency, categories } = useFinance();
+  const { entries, currency, categories, accounts } = useFinance();
   const { t, language, numberStyle } = useI18n();
   const [period, setPeriod] = useState<"month" | "year" | "custom">("month");
   const [currencyFilter, setCurrencyFilter] = useState(currency.code);
@@ -70,6 +70,7 @@ export default function ReportsScreen() {
       CURRENCIES.find((item) => item.code === code)?.symbol ?? currency.symbol,
       language,
       numberStyle,
+      accounts,
     );
   const totalFor = (totals: Record<string, number>) =>
     Object.values(totals).reduce((sum, value) => sum + value, 0);
