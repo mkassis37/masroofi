@@ -5,7 +5,7 @@ APK="${1:-android/app/build/outputs/apk/release/app-release-unsigned.apk}"
 REPORT="${2:-artifacts/android-16kb-report.txt}"
 SDK_ROOT="${ANDROID_HOME:-${ANDROID_SDK_ROOT:-}}"
 BUILD_TOOLS_VERSION="${ANDROID_BUILD_TOOLS_VERSION:-36.0.0}"
-NDK_VERSION="${ANDROID_NDK_VERSION:-28.2.13676358}"
+NDK_VERSION="${ANDROID_NDK_VERSION:-27.1.12297006}"
 ZIPALIGN="${SDK_ROOT}/build-tools/${BUILD_TOOLS_VERSION}/zipalign"
 READELF="${SDK_ROOT}/ndk/${NDK_VERSION}/toolchains/llvm/prebuilt/linux-x86_64/bin/llvm-readelf"
 

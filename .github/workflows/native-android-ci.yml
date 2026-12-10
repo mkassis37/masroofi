@@ -54,7 +54,7 @@ jobs:
           packages: platform-tools
 
       - name: Install pinned Android packages
-        run: sdkmanager --install 'platform-tools' 'platforms;android-36' 'build-tools;36.0.0' 'ndk;28.2.13676358'
+        run: sdkmanager --install 'platform-tools' 'platforms;android-36' 'build-tools;36.0.0' 'ndk;27.1.12297006'
 
       - name: Create CI report directory
         run: mkdir -p artifacts
