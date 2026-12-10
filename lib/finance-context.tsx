@@ -9,7 +9,7 @@ import React, {
   useState,
 } from "react";
 import { Alert, Platform, Share } from "react-native";
-import { encryptBackupPayload, decryptBackupPayload, isEncryptedBackupPayload } from "./backup-crypto";
+import { isEncryptedBackupPayload } from "./backup-crypto";
 import { BACKUP_VERSION, isValidBackup } from "./backup-validation";
 import { chooseEncryptedBackupFile, saveEncryptedBackupFile, writeEncryptedSafetyBackup } from "./backup-files";
 import {
@@ -109,10 +109,10 @@ type FinanceContextValue = {
     currencyCode?: string,
   ) => void;
   exportEntries: (items?: FinancialEntry[]) => Promise<void>;
-  createBackup: (password: string) => Promise<boolean>;
-  restoreBackup: (password: string) => Promise<boolean>;
+  createBackup: () => Promise<boolean>;
+  restoreBackup: () => Promise<boolean>;
   getBackupPayload: () => string;
-  restorePayload: (payload: string, safetyPassword: string) => Promise<boolean>;
+  restorePayload: (payload: string) => Promise<boolean>;
   currency: Currency;
   setCurrency: (code: string) => void;
   addCategory: (name: string, color: string, icon: string) => void;
@@ -718,7 +718,7 @@ export function FinanceProvider({ children }: { children: React.ReactNode }) {
             updatedAt: preferencesUpdatedAt,
           },
         }),
-      restorePayload: async (text, safetyPassword) => {
+      restorePayload: async (text) => {
         try {
           const parsed = JSON.parse(text) as unknown;
           if (!isValidBackup(parsed)) return false;
@@ -734,14 +734,10 @@ export function FinanceProvider({ children }: { children: React.ReactNode }) {
           const current = JSON.stringify({
             schemaVersion: BACKUP_VERSION,
             exportedAt: new Date().toISOString(),
-            entries,
-            accounts,
-            categories,
-            currencyCode,
-            yearlyRollovers,
+            entries, accounts, categories, currencyCode, yearlyRollovers,
             preferences: { language, numberStyle, updatedAt: preferencesUpdatedAt },
-          });
-          await writeEncryptedSafetyBackup(await encryptBackupPayload(current, safetyPassword));
+          }, null, 2);
+          await writeEncryptedSafetyBackup(current);
           await persistRestoredLedger(
             backup.entries.map((entry) => normalizeEntry(entry, restoredCurrency)),
             backup.accounts.map((account) => normalizeAccount(account, restoredCurrency)),
@@ -761,48 +757,40 @@ export function FinanceProvider({ children }: { children: React.ReactNode }) {
           return false;
         }
       },
-      createBackup: async (password) => {
+      createBackup: async () => {
         const payload = JSON.stringify({
           schemaVersion: BACKUP_VERSION,
           exportedAt: new Date().toISOString(),
-          entries,
-          accounts,
-          categories,
-          currencyCode,
-          yearlyRollovers,
+          entries, accounts, categories, currencyCode, yearlyRollovers,
           preferences: { language, numberStyle, updatedAt: preferencesUpdatedAt },
         }, null, 2);
         try {
-          const encrypted = await encryptBackupPayload(payload, password);
           const fileName = `masroofi-backup-${new Date().toISOString().slice(0, 10)}.json`;
-          const saved = await saveEncryptedBackupFile(encrypted, fileName);
-          if (saved) {
-            Alert.alert(t("تم إنشاء النسخة", "Backup created"), t("حُفظت نسخة مشفرة بكلمة المرور التي اخترتها.", "An encrypted backup was saved using your password."));
-          }
+          const saved = await saveEncryptedBackupFile(payload, fileName);
+          if (saved) Alert.alert(t("تم إنشاء النسخة", "Backup created"), t("تم حفظ ملف JSON عادي قابل للقراءة دون تشفير.", "A readable, unencrypted JSON backup was saved."));
           return saved;
         } catch (error) {
-          Alert.alert(
-            t("تعذر إنشاء النسخة", "Backup failed"),
-            error instanceof Error ? error.message : String(error),
-          );
+          Alert.alert(t("تعذر إنشاء النسخة", "Backup failed"), error instanceof Error ? error.message : String(error));
           return false;
         }
       },
-      restoreBackup: async (password) => {
+      restoreBackup: async () => {
         try {
-          const encrypted = await chooseEncryptedBackupFile();
-          if (!encrypted) return false;
-          const wasEncrypted = isEncryptedBackupPayload(encrypted);
-          const text = await decryptBackupPayload(encrypted, password);
-          const parsed = JSON.parse(text) as unknown;
-          if (!isValidBackup(parsed)) throw new Error(t("ملف النسخة غير صالح أو غير متوافق.", "The backup file is invalid or unsupported."));
+          const raw = await chooseEncryptedBackupFile();
+          if (!raw) return false;
+          if (isEncryptedBackupPayload(raw)) {
+            Alert.alert(
+              t("هذه نسخة مشفرة قديمة", "This is an older encrypted backup"),
+              t("هذه الشاشة تستعيد ملفات JSON العادية غير المشفرة. احتفظي بالملف المشفر؛ لم يتم تغيير أي بيانات.", "This screen restores ordinary unencrypted JSON files. Keep the encrypted file; no data was changed."),
+            );
+            return false;
+          }
+          const parsed = JSON.parse(raw) as unknown;
+          if (!isValidBackup(parsed)) throw new Error(t("ملف JSON غير صالح أو غير متوافق.", "The JSON file is invalid or unsupported."));
           return await new Promise<boolean>((resolve) => {
-            const restoreWarning = wasEncrypted
-              ? t("سيطلب مصروفي اختيار مكان لحفظ نسخة أمان مشفرة قبل الاستبدال. إذا ألغيت الحفظ فلن تتغير البيانات الحالية.", "Masroofi will ask where to save an encrypted safety copy before replacing data. Canceling the save leaves current data unchanged.")
-              : t("هذا ملف JSON قديم غير مشفر. كلمة المرور التي أدخلتها ستُستخدم لتشفير نسخة الأمان فقط؛ بيانات الملف نفسه غير محمية.", "This is an older unencrypted JSON file. The password you entered protects only the safety copy; the selected file itself is not encrypted.");
             Alert.alert(
               t("استبدال البيانات الحالية؟", "Replace current data?"),
-              restoreWarning,
+              t("سيتم أولًا حفظ نسخة أمان JSON عادية من بياناتك الحالية. بعد ذلك ستُستبدل بالبيانات الموجودة في الملف المختار.", "A readable JSON safety copy of your current data will be saved first. Then it will be replaced with the selected file."),
               [
                 { text: t("إلغاء", "Cancel"), style: "cancel", onPress: () => resolve(false) },
                 {
@@ -814,14 +802,10 @@ export function FinanceProvider({ children }: { children: React.ReactNode }) {
                         const current = JSON.stringify({
                           schemaVersion: BACKUP_VERSION,
                           exportedAt: new Date().toISOString(),
-                          entries,
-                          accounts,
-                          categories,
-                          currencyCode,
-                          yearlyRollovers,
+                          entries, accounts, categories, currencyCode, yearlyRollovers,
                           preferences: { language, numberStyle, updatedAt: preferencesUpdatedAt },
-                        });
-                        await writeEncryptedSafetyBackup(await encryptBackupPayload(current, password));
+                        }, null, 2);
+                        await writeEncryptedSafetyBackup(current);
                         const backup = parsed as {
                           entries: FinancialEntry[];
                           accounts: FinancialAccount[];
@@ -845,9 +829,7 @@ export function FinanceProvider({ children }: { children: React.ReactNode }) {
                             backup.preferences.updatedAt ?? Date.now(),
                           );
                         }
-                        Alert.alert(t("تمت الاستعادة", "Restore complete"), wasEncrypted
-                          ? t("أُعيد تحميل البيانات من النسخة المشفرة.", "Data was restored from the encrypted backup.")
-                          : t("أُعيد تحميل البيانات من نسخة JSON القديمة غير المشفرة.", "Data was restored from the older unencrypted JSON backup."));
+                        Alert.alert(t("تمت الاستعادة", "Restore complete"), t("تمت استعادة بيانات JSON بنجاح.", "The JSON data was restored successfully."));
                         resolve(true);
                       } catch (error) {
                         Alert.alert(t("تعذرت الاستعادة", "Restore failed"), error instanceof Error ? error.message : String(error));
