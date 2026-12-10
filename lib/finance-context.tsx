@@ -776,7 +776,7 @@ export function FinanceProvider({ children }: { children: React.ReactNode }) {
       },
       restoreBackup: async () => {
         try {
-          const raw = await chooseEncryptedBackupFile();
+          const raw = await chooseBackupFile();
           if (!raw) return false;
           if (isEncryptedBackupPayload(raw)) {
             Alert.alert(
@@ -805,7 +805,7 @@ export function FinanceProvider({ children }: { children: React.ReactNode }) {
                           entries, accounts, categories, currencyCode, yearlyRollovers,
                           preferences: { language, numberStyle, updatedAt: preferencesUpdatedAt },
                         }, null, 2);
-                        await writeEncryptedSafetyBackup(current);
+                        await writeSafetyBackup(current);
                         const backup = parsed as {
                           entries: FinancialEntry[];
                           accounts: FinancialAccount[];
