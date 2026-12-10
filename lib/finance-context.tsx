@@ -11,6 +11,7 @@ import React, {
 import { Alert, Platform, Share } from "react-native";
 import { BACKUP_VERSION, isValidBackup } from "./backup-validation";
 import { chooseBackupFile, saveBackupFile, writeSafetyBackup } from "./backup-files";
+import { decryptBackupPayload } from "./backup-crypto";
 import {
   calculateAccountBalances,
   calculateAccountBalancesByCurrency,
@@ -109,7 +110,7 @@ type FinanceContextValue = {
   ) => void;
   exportEntries: (items?: FinancialEntry[]) => Promise<void>;
   createBackup: () => Promise<boolean>;
-  restoreBackup: () => Promise<boolean>;
+  restoreBackup: (password?: string) => Promise<boolean>;
   getBackupPayload: () => string;
   restorePayload: (payload: string) => Promise<boolean>;
   currency: Currency;
@@ -804,11 +805,13 @@ export function FinanceProvider({ children }: { children: React.ReactNode }) {
           return false;
         }
       },
-      restoreBackup: async () => {
+      restoreBackup: async (password?: string) => {
         try {
           const raw = await chooseBackupFile();
           if (!raw) return false;
-          const parsed = JSON.parse(raw) as unknown;
+          // Plain JSON is returned unchanged; encrypted .shtb files require their original password.
+          const decoded = await decryptBackupPayload(raw, password ?? "");
+          const parsed = JSON.parse(decoded) as unknown;
           if (!isValidBackup(parsed)) {
             throw new Error(t("ملف النسخة غير صالح أو غير متوافق.", "The backup file is invalid or unsupported."));
           }
@@ -822,7 +825,7 @@ export function FinanceProvider({ children }: { children: React.ReactNode }) {
                   text: t("استعادة", "Restore"),
                   style: "destructive",
                   onPress: () => {
-                    void restorePayload(raw).then((restored) => {
+                    void restorePayload(decoded).then((restored) => {
                       if (restored) {
                         Alert.alert(t("تمت الاستعادة", "Restore complete"), t("تمت استعادة بيانات النسخة بنجاح.", "The backup was restored successfully."));
                       } else {
