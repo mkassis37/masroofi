@@ -58,4 +58,47 @@ describe("backup validation", () => {
     expect(isValidBackup({ ...validBackup, entries: [{ ...entry, createdAt: "bad" }] })).toBe(false);
     expect(isValidBackup({ ...validBackup, categories: [{ id: "transport", name: "Transport", color: "blue", icon: "*" }], entries: [entry] })).toBe(false);
   });
+  it("accepts the readable JSON export produced by the previous Expo app", () => {
+    const legacyExport = {
+      schemaVersion: 2,
+      exportedAt: "2026-12-09T10:00:00.000Z",
+      entries: [{
+        id: "legacy-entry-1",
+        type: "credit",
+        amount: 12.345,
+        account: "cash",
+        accountId: "cash",
+        note: "مشتريات المنزل",
+        date: "2026-11-20",
+        category: "food",
+        currencyCode: "JOD",
+        createdAt: 1795168800000,
+      }],
+      accounts: [
+        { ...cash, openingBalance: 30, openingBalances: { JOD: 30 } },
+        { ...bank, openingBalance: 80, openingBalances: { JOD: 80 } },
+        {
+          id: "bank-2",
+          name: "البنك الثاني",
+          kind: "bank",
+          openingBalance: 5,
+          openingBalances: { JOD: 5 },
+          createdAt: 100,
+        },
+      ],
+      categories: [{ id: "food", name: "طعام", color: "#0F9B8E", icon: "●" }],
+      currencyCode: "JOD",
+      yearlyRollovers: [],
+      preferences: {
+        language: "ar",
+        numberStyle: "western",
+        updatedAt: 1795168800000,
+      },
+    };
+
+    const text = JSON.stringify(legacyExport, null, 2);
+    expect(text).toContain('"amount": 12.345');
+    expect(isValidBackup(JSON.parse(text))).toBe(true);
+  });
+
 });
