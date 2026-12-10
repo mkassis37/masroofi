@@ -72,14 +72,11 @@ export default function HomeScreen() {
   const { lastBackupAt, reminderDays, markBackupComplete, snoozeBackupReminder } = useAppPreferences();
   const { t, language, numberStyle } = useI18n();
   const [backupDialogVisible, setBackupDialogVisible] = useState(false);
-  const [backupPassword, setBackupPassword] = useState("");
   const showBackupReminder = shouldShowBackupReminder(lastBackupAt, reminderDays);
   const handleBackup = () => setBackupDialogVisible(true);
   const submitBackup = async () => {
-    if (backupPassword.length < 8) return Alert.alert(t("كلمة المرور قصيرة", "Password too short"), t("استخدم ثمانية أحرف على الأقل.", "Use at least eight characters."));
-    const completed = await createBackup(backupPassword);
+    const completed = await createBackup();
     if (completed) markBackupComplete();
-    setBackupPassword("");
     setBackupDialogVisible(false);
   };
   const money = (value: number): string => formatMoney(value, currency.symbol, language, numberStyle);
@@ -101,9 +98,9 @@ export default function HomeScreen() {
       <View style={{ flex: 1, backgroundColor: "rgba(23,54,93,0.4)", justifyContent: "center", padding: 24 }}>
         <View style={{ backgroundColor: "#FFFFFF", padding: 20, borderRadius: 18 }}>
           <Text style={{ color: "#17365D", fontSize: 17, fontWeight: "800", textAlign: "right", marginBottom: 8 }}>{t("إنشاء نسخة مشفرة", "Create encrypted backup")}</Text>
-          <TextInput value={backupPassword} onChangeText={setBackupPassword} secureTextEntry autoCapitalize="none" autoCorrect={false} placeholder={t("كلمة المرور (8 أحرف على الأقل)", "Password (8+ characters)")} style={{ backgroundColor: "#F6F8FB", borderRadius: 10, padding: 12, textAlign: "right", marginVertical: 12 }} />
+          <Text style={{ color: "#667085", textAlign: "right", marginVertical: 12 }}>{t("سيتم إنشاء ملف JSON عادي دون تشفير.", "A readable, unencrypted JSON file will be created.")}</Text>
           <Pressable onPress={() => void submitBackup()} style={{ backgroundColor: "#0F9B8E", padding: 13, borderRadius: 10, alignItems: "center" }}><Text style={{ color: "#FFFFFF", fontWeight: "800" }}>{t("حفظ النسخة", "Save backup")}</Text></Pressable>
-          <Pressable onPress={() => { setBackupPassword(""); setBackupDialogVisible(false); }} style={{ padding: 12, alignItems: "center" }}><Text style={{ color: "#667085" }}>{t("إلغاء", "Cancel")}</Text></Pressable>
+          <Pressable onPress={() => { setBackupDialogVisible(false); }} style={{ padding: 12, alignItems: "center" }}><Text style={{ color: "#667085" }}>{t("إلغاء", "Cancel")}</Text></Pressable>
         </View>
       </View>
     </Modal>
