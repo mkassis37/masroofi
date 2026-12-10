@@ -374,6 +374,7 @@ export default function EntriesScreen() {
       currency.symbol,
       language,
       numberStyle,
+      accounts,
     );
   return (
     <ScreenContainer className="px-5 pt-5">
