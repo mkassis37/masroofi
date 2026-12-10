@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   calculateAccountBalances,
+  availableBalanceForEditedTransfer,
   calculateAccountBalancesByCurrency,
   calculateBalances,
   calculateCurrencyTotals,
@@ -171,5 +172,25 @@ describe("currency isolation", () => {
       JOD: { cash: 100, bank: 50 },
       ILS: { cash: 80, bank: 25 },
     });
+  });
+});
+
+describe("editing a transfer", () => {
+  it("restores the old outgoing amount before validating a replacement", () => {
+    expect(availableBalanceForEditedTransfer(50, {
+      type: "transfer",
+      amount: 100,
+      fromAccountId: "cash",
+      toAccountId: "bank",
+    }, "cash")).toBe(150);
+  });
+
+  it("removes the old incoming amount when the destination becomes the new source", () => {
+    expect(availableBalanceForEditedTransfer(150, {
+      type: "transfer",
+      amount: 100,
+      fromAccountId: "cash",
+      toAccountId: "bank",
+    }, "bank")).toBe(50);
   });
 });
