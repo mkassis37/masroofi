@@ -110,7 +110,7 @@ export function isValidBackup(value: unknown): value is {
       if (!category || typeof category !== "object") return false;
       const item = category as Partial<ExpenseCategory>;
       return typeof item.id === "string" && typeof item.name === "string" &&
-        typeof item.color === "string" && typeof item.icon === "string";
+        typeof item.color === "string" && (item.icon === undefined || typeof item.icon === "string");
     })) &&
     (candidate.yearlyRollovers === undefined || candidate.yearlyRollovers.every((rollover) => {
       if (!rollover || typeof rollover !== "object") return false;
