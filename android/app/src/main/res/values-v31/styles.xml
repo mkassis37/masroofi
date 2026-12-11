@@ -4,9 +4,9 @@
         <item name="android:colorAccent">#0F9B8E</item>
         <item name="android:windowLightStatusBar">true</item>
         <item name="android:navigationBarColor">#FFFFFF</item>
-        <item name="android:statusBarColor">#FFFFFF</item>
-        <item name="android:windowSplashScreenBackground">@color/masroofi_splash_background</item>
-        <item name="android:windowSplashScreenAnimatedIcon">@drawable/ic_launcher_foreground</item>
+        <item name="android:statusBarColor">#FFF9EF</item>
+        <item name="android:windowSplashScreenBackground">#FFF9EF</item>
+        <item name="android:windowSplashScreenAnimatedIcon">@drawable/masroofi_app_icon</item>
         <item name="postSplashScreenTheme">@style/AppTheme</item>
     </style>
 </resources>
