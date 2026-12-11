@@ -574,7 +574,7 @@ function AccountsPanel(props: any) {
                 onChangeText={setEditingName}
                 style={[styles.input, { flex: 1, marginBottom: 0 }]}
               />
-              <Pressable onPress={() => rename(account.id)}>
+              <Pressable onPress={() => rename(account.id)} style={styles.inlineAction}>
                 <Text style={styles.action}>{t("حفظ", "Save")}</Text>
               </Pressable>
             </>
@@ -597,7 +597,7 @@ function AccountsPanel(props: any) {
               >
                 <Text style={styles.action}>{t("تعديل", "Edit")}</Text>
               </Pressable>
-              <Pressable onPress={() => removeBank(account.id, account.name)}>
+              <Pressable onPress={() => removeBank(account.id, account.name)} style={styles.inlineDelete}>
                 <Text style={styles.delete}>{t("حذف", "Delete")}</Text>
               </Pressable>
             </>
@@ -967,7 +967,9 @@ const styles = StyleSheet.create({
     marginBottom: 6,
   },
   rowName: { flex: 1, color: "#17212B", fontWeight: "700", textAlign: "right" },
-  action: { color: "#0F9B8E", fontWeight: "800" },
+  inlineAction: { backgroundColor: "#D7F1ED", borderColor: "#9AD8CE", borderWidth: 1, borderRadius: 9, paddingVertical: 7, paddingHorizontal: 12 },
+  action: { color: "#0F6E66", fontWeight: "900" },
+  inlineDelete: { backgroundColor: "#FDECEC", borderColor: "#F4C5C5", borderWidth: 1, borderRadius: 9, paddingVertical: 7, paddingHorizontal: 12 },
   delete: { color: "#D95D55", fontWeight: "800" },
   choices: {
     flexDirection: "row-reverse",
