@@ -11,7 +11,6 @@ import React, {
 import { Alert, Platform, Share } from "react-native";
 import { BACKUP_VERSION, isValidBackup } from "./backup-validation";
 import { chooseBackupFile, saveBackupFile, writeSafetyBackup } from "./backup-files";
-import { decryptBackupPayload } from "./backup-crypto";
 import {
   calculateAccountBalances,
   availableBalanceForEditedTransfer,
@@ -111,7 +110,7 @@ type FinanceContextValue = {
   ) => void;
   exportEntries: (items?: FinancialEntry[]) => Promise<void>;
   createBackup: () => Promise<boolean>;
-  restoreBackup: (password?: string) => Promise<boolean>;
+  restoreBackup: () => Promise<boolean>;
   getBackupPayload: () => string;
   restorePayload: (payload: string) => Promise<boolean>;
   currency: Currency;
@@ -448,7 +447,9 @@ export function FinanceProvider({ children }: { children: React.ReactNode }) {
       await persistRestoredLedger(
         backup.entries.map((entry) => normalizeEntry(entry, restoredCurrency)),
         backup.accounts.map((account) => normalizeAccount(account, restoredCurrency)),
-        backup.categories?.length ? backup.categories : DEFAULT_CATEGORIES,
+        backup.categories?.length
+          ? backup.categories.map((category) => ({ ...category, icon: category.icon || "●" }))
+          : DEFAULT_CATEGORIES,
         restoredCurrency,
         backup.yearlyRollovers ?? [],
       );
@@ -837,12 +838,12 @@ export function FinanceProvider({ children }: { children: React.ReactNode }) {
           return false;
         }
       },
-      restoreBackup: async (password?: string) => {
+      restoreBackup: async () => {
         try {
           const raw = await chooseBackupFile();
           if (!raw) return false;
-          // Plain JSON is returned unchanged; encrypted .shtb files require their original password.
-          const decoded = await decryptBackupPayload(raw, password ?? "");
+          // Restore readable JSON backups directly; no password is requested or required.
+          const decoded = raw;
           const parsed = JSON.parse(decoded) as unknown;
           if (!isValidBackup(parsed)) {
             throw new Error(t("ملف النسخة غير صالح أو غير متوافق.", "The backup file is invalid or unsupported."));
