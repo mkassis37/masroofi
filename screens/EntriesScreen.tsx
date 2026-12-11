@@ -573,10 +573,10 @@ export default function EntriesScreen() {
               <View style={styles.entryTop}>
                 <View style={styles.entryTitleGroup}>
                   <View style={[styles.badge, {
-                    backgroundColor: item.type === "debit" ? "#E1F5F1" : item.type === "credit" ? "#FCE8E6" : "#E8EDF3",
+                    backgroundColor: item.type === "debit" ? "#E1F5F1" : item.type === "credit" ? "#FCE8E6" : "#F2EFE7",
                   }]}>
                     <Text style={[styles.badgeText, {
-                      color: item.type === "debit" ? "#0F9B8E" : item.type === "credit" ? "#D95D55" : "#17365D",
+                      color: item.type === "debit" ? "#0F9B8E" : item.type === "credit" ? "#D95D55" : "#15584F",
                     }]}>
                       {item.type === "debit" ? t("مدين", "Debit") : item.type === "credit" ? t("دائن", "Credit") : t("تحويل", "Transfer")}
                     </Text>
@@ -647,7 +647,7 @@ const styles = StyleSheet.create({
     backgroundColor: "#FFFFFF",
     borderRadius: 14,
     borderWidth: 1,
-    borderColor: "#E1E7EF",
+    borderColor: "#E8E0D2",
   },
   search: { flex: 1, padding: 13, textAlign: "right", color: "#17212B" },
   clear: { paddingHorizontal: 12 },
@@ -655,18 +655,18 @@ const styles = StyleSheet.create({
   filters: { flexDirection: "row-reverse", gap: 7, marginVertical: 12 },
   filter: {
     flex: 1,
-    backgroundColor: "#E8EDF3",
+    backgroundColor: "#F2EFE7",
     borderRadius: 10,
     paddingVertical: 9,
     alignItems: "center",
   },
-  filterActive: { backgroundColor: "#17365D" },
-  filterText: { color: "#667085", fontSize: 12, fontWeight: "700" },
+  filterActive: { backgroundColor: "#15584F" },
+  filterText: { color: "#68756F", fontSize: 12, fontWeight: "700" },
   filterTextActive: { color: "#FFFFFF" },
   bankFilterRow: { marginBottom: 10 },
   bankChoices: { flexDirection: "row-reverse", gap: 7, paddingVertical: 7 },
   bankChoice: {
-    backgroundColor: "#E8EDF3",
+    backgroundColor: "#F2EFE7",
     borderRadius: 10,
     paddingHorizontal: 12,
     paddingVertical: 9,
@@ -677,14 +677,14 @@ const styles = StyleSheet.create({
     justifyContent: "space-between",
     marginBottom: 12,
   },
-  sortLabel: { color: "#667085", fontSize: 12, fontWeight: "700" },
+  sortLabel: { color: "#68756F", fontSize: 12, fontWeight: "700" },
   sortButton: {
-    backgroundColor: "#E8EDF3",
+    backgroundColor: "#F2EFE7",
     borderRadius: 10,
     paddingHorizontal: 12,
     paddingVertical: 9,
   },
-  sortButtonText: { color: "#17365D", fontSize: 12, fontWeight: "800" },
+  sortButtonText: { color: "#15584F", fontSize: 12, fontWeight: "800" },
   actionsRow: { flexDirection: "row-reverse", gap: 8 },
   action: {
     flex: 1,
@@ -695,7 +695,7 @@ const styles = StyleSheet.create({
     alignItems: "center",
   },
   actionText: { color: "#0F9B8E", fontWeight: "800", fontSize: 12 },
-  actionDisabled: { borderColor: "#D8E2EC" },
+  actionDisabled: { borderColor: "#E8E0D2" },
   actionDisabledText: { color: "#98A2B3" },
   row: {
     backgroundColor: "#FFFFFF", borderRadius: 18, padding: 15,
@@ -729,7 +729,7 @@ const styles = StyleSheet.create({
     fontWeight: "800",
     flex: 1,
   },
-  meta: { color: "#667085", textAlign: "right", fontSize: 12, lineHeight: 19, flexShrink: 1 },
+  meta: { color: "#68756F", textAlign: "right", fontSize: 12, lineHeight: 19, flexShrink: 1 },
   amount: { fontSize: 17, fontWeight: "900", textAlign: "right" },
   edit: { color: "#174E83", fontSize: 13, fontWeight: "900" },
   delete: { color: "#A83232", fontSize: 13, fontWeight: "900" },
@@ -741,7 +741,7 @@ const styles = StyleSheet.create({
     marginTop: 25,
   },
   emptyTitle: { color: "#17212B", fontWeight: "800", fontSize: 16 },
-  emptyText: { color: "#667085", marginTop: 6 },
+  emptyText: { color: "#68756F", marginTop: 6 },
   backdrop: {
     flex: 1,
     backgroundColor: "rgba(15, 23, 42, 0.35)",
@@ -749,7 +749,7 @@ const styles = StyleSheet.create({
   },
   modalContent: { flexGrow: 1, justifyContent: "flex-end" },
   modal: {
-    backgroundColor: "#F6F8FB",
+    backgroundColor: "#FBF8F1",
     borderTopLeftRadius: 26,
     borderTopRightRadius: 26,
     padding: 20,
@@ -764,7 +764,7 @@ const styles = StyleSheet.create({
   modalTitle: { color: "#17212B", fontSize: 21, fontWeight: "800" },
   close: { color: "#0F9B8E", fontWeight: "700" },
   label: {
-    color: "#667085",
+    color: "#68756F",
     fontSize: 12,
     fontWeight: "700",
     textAlign: "right",
@@ -774,17 +774,17 @@ const styles = StyleSheet.create({
   typeWrap: { flexDirection: "row-reverse", gap: 8, marginBottom: 4 },
   typeChoice: {
     flex: 1,
-    backgroundColor: "#E8EDF3",
+    backgroundColor: "#F2EFE7",
     borderRadius: 10,
     padding: 11,
     alignItems: "center",
   },
-  typeChoiceActive: { backgroundColor: "#17365D" },
-  typeText: { color: "#667085", fontSize: 12, fontWeight: "700" },
+  typeChoiceActive: { backgroundColor: "#15584F" },
+  typeText: { color: "#68756F", fontSize: 12, fontWeight: "700" },
   typeTextActive: { color: "#FFFFFF" },
   input: {
     backgroundColor: "#FFFFFF",
-    borderColor: "#E1E7EF",
+    borderColor: "#E8E0D2",
     borderWidth: 1,
     borderRadius: 12,
     padding: 12,
@@ -793,13 +793,13 @@ const styles = StyleSheet.create({
   },
   accountWrap: { flexDirection: "row-reverse", flexWrap: "wrap", gap: 7 },
   account: {
-    backgroundColor: "#E8EDF3",
+    backgroundColor: "#F2EFE7",
     borderRadius: 10,
     paddingHorizontal: 12,
     paddingVertical: 9,
   },
-  accountActive: { backgroundColor: "#17365D" },
-  accountText: { color: "#667085", fontSize: 12, fontWeight: "700" },
+  accountActive: { backgroundColor: "#15584F" },
+  accountText: { color: "#68756F", fontSize: 12, fontWeight: "700" },
   accountTextActive: { color: "#FFFFFF" },
   categoryWrap: {
     flexDirection: "row-reverse",
@@ -808,14 +808,14 @@ const styles = StyleSheet.create({
     marginBottom: 16,
   },
   category: {
-    backgroundColor: "#E8EDF3",
+    backgroundColor: "#F2EFE7",
     borderRadius: 10,
     paddingHorizontal: 12,
     paddingVertical: 9,
   },
-  categoryText: { color: "#667085", fontSize: 12, fontWeight: "700" },
+  categoryText: { color: "#68756F", fontSize: 12, fontWeight: "700" },
   primary: {
-    backgroundColor: "#17365D",
+    backgroundColor: "#15584F",
     borderRadius: 13,
     padding: 14,
     alignItems: "center",

@@ -1,7 +1,7 @@
 import "react-native-gesture-handler";
 import "./global.css";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { ActivityIndicator, Platform, StatusBar, Text, View, useColorScheme } from "react-native";
+import { Image, Platform, StatusBar, View, useColorScheme } from "react-native";
 import { NavigationContainer, type LinkingOptions } from "@react-navigation/native";
 import { createNativeStackNavigator } from "@react-navigation/native-stack";
 import { createBottomTabNavigator } from "@react-navigation/bottom-tabs";
@@ -71,7 +71,7 @@ function MainTabs() {
       tabBarActiveTintColor: colors.tint,
       headerShown: false,
       tabBarButton: props => <HapticTab {...props} />,
-      tabBarStyle: { paddingTop: 8, paddingBottom: bottomPadding, height: 56 + bottomPadding, backgroundColor: colors.background, borderTopColor: colors.border, borderTopWidth: 0.5 },
+      tabBarStyle: { paddingTop: 8, paddingBottom: bottomPadding, height: 56 + bottomPadding, backgroundColor: colors.background, borderTopColor: colors.border, borderTopWidth: 0.5, elevation: 8, shadowColor: "#164E46", shadowOpacity: 0.08, shadowRadius: 12 },
       tabBarLabelStyle: { fontFamily: "System", fontSize: 11 },
     }}>
       <Tabs.Screen name="Home" component={HomeScreen} options={{ title: t("ملخص"), tabBarIcon: ({ color }) => <IconSymbol size={24} name="house.fill" color={color} /> }} />
@@ -103,16 +103,14 @@ function LanguageTransition({ children }: { children: React.ReactNode }) {
 function AppReadyGate({ children }: { children: React.ReactNode }) {
   const { hydrated, language } = useAppPreferences();
   const { loading } = useFinance();
-  const colors = useColors();
   useEffect(() => {
     if (Platform.OS === "android" && hydrated && !loading) {
       void nativeBridge.markAppReady().catch(() => undefined);
     }
   }, [hydrated, loading]);
   if (!hydrated || loading) {
-    return <View style={{ flex: 1, alignItems: "center", justifyContent: "center", backgroundColor: colors.background }}>
-      <ActivityIndicator size="large" color={colors.tint} />
-      <Text style={{ marginTop: 12, color: colors.text }}>{language === "en" ? "Loading your finances…" : "جارٍ تحميل بياناتك المالية…"}</Text>
+    return <View accessibilityLabel={language === "en" ? "Loading Masroofi" : "جارٍ تحميل مصروفي"} style={{ flex: 1, alignItems: "center", justifyContent: "center", backgroundColor: "#FBF7EC" }}>
+      <Image source={require("./assets/images/masroofi-welcome.png")} resizeMode="contain" style={{ width: "100%", height: "100%" }} />
     </View>;
   }
   return <>{children}</>;

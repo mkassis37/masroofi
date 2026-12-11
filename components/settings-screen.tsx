@@ -642,7 +642,7 @@ function CategoriesPanel(props: any) {
             onPress={() => setCategoryIcon(icon)}
             style={[styles.iconChoice, categoryIcon === icon && styles.iconActive]}
           >
-            <Text style={{ color: "#17365D" }}>{icon}</Text>
+            <Text style={{ color: "#15584F" }}>{icon}</Text>
           </Pressable>
         ))}
       </View>
@@ -854,7 +854,7 @@ function BackupPanel({ onBackup, onRestore, t }: {
       <Pressable disabled={busy} onPress={() => void run(onBackup)} style={[styles.primary, styles.backupCreate, busy && { opacity: 0.6 }]}>
         <Text style={styles.primaryText}>{busy ? t("جارٍ العمل…", "Working…") : t("إنشاء نسخة احتياطية", "Create backup")}</Text>
       </Pressable>
-      <Pressable disabled={busy} onPress={() => void run(() => onRestore(backupPassword))} style={[styles.primary, styles.backupRestore, busy && { opacity: 0.6 }]}>
+      <Pressable disabled={busy} onPress={() => void run(onRestore)} style={[styles.primary, styles.backupRestore, busy && { opacity: 0.6 }]}>
         <Text style={styles.primaryText}>{t("استعادة نسخة قديمة", "Restore an older backup")}</Text>
       </Pressable>
       <Text style={styles.backupHint}>{t("تُحفظ النسخ بصيغة JSON عادية، ويمكن استعادتها مباشرة دون كلمة مرور.", "Backups are saved as readable JSON and can be restored directly without a password.")}</Text>
@@ -917,7 +917,7 @@ const styles = StyleSheet.create({
     justifyContent: "flex-end",
   },
   modal: {
-    backgroundColor: "#F6F8FB",
+    backgroundColor: "#FBF8F1",
     maxHeight: "92%",
     borderTopLeftRadius: 26,
     borderTopRightRadius: 26,
@@ -950,7 +950,7 @@ const styles = StyleSheet.create({
     color: "#17212B",
   },
   primary: {
-    backgroundColor: "#17365D",
+    backgroundColor: "#15584F",
     borderRadius: 12,
     padding: 13,
     alignItems: "center",
@@ -978,7 +978,7 @@ const styles = StyleSheet.create({
     marginBottom: 10,
   },
   choiceButton: {
-    backgroundColor: "#E8EDF3",
+    backgroundColor: "#F2EFE7",
     paddingVertical: 10,
     paddingHorizontal: 16,
     borderRadius: 10,
@@ -994,7 +994,7 @@ const styles = StyleSheet.create({
     width: 35,
     height: 35,
     borderRadius: 10,
-    backgroundColor: "#E8EDF3",
+    backgroundColor: "#F2EFE7",
     alignItems: "center",
     justifyContent: "center",
   },
@@ -1012,7 +1012,7 @@ const styles = StyleSheet.create({
     marginBottom: 6,
   },
   panelText: {
-    color: "#667085",
+    color: "#68756F",
     textAlign: "right",
     lineHeight: 22,
     marginBottom: 15,
@@ -1024,11 +1024,11 @@ const styles = StyleSheet.create({
     textAlign: "right",
     marginVertical: 14,
   },
-  history: { color: "#667085", textAlign: "right", marginTop: 8 },
+  history: { color: "#68756F", textAlign: "right", marginTop: 8 },
   backupPanel: { paddingTop: 4, paddingBottom: 12 },
   backupCreate: { minHeight: 64, justifyContent: "center", borderRadius: 17, marginTop: 12 },
   backupRestore: { minHeight: 64, justifyContent: "center", borderRadius: 17, backgroundColor: "#0F9B8E", marginTop: 8 },
-  backupHint: { color: "#667085", textAlign: "right", lineHeight: 21, marginTop: 10 },
+  backupHint: { color: "#68756F", textAlign: "right", lineHeight: 21, marginTop: 10 },
   switchRow: {
     flexDirection: "row-reverse",
     justifyContent: "space-between",
@@ -1039,7 +1039,7 @@ const styles = StyleSheet.create({
     marginBottom: 10,
   },
   aboutName: {
-    color: "#17365D",
+    color: "#15584F",
     fontSize: 28,
     fontWeight: "900",
     textAlign: "right",

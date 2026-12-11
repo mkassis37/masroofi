@@ -245,7 +245,7 @@ export default function ReportsScreen() {
               <View style={styles.summaryItem}>
                 <Text style={styles.label}>{t("التحويلات")}</Text>
                 {Object.entries(transfers).map(([code, value]) => (
-                  <Text key={code} style={[styles.value, { color: "#17365D" }]}>
+                  <Text key={code} style={[styles.value, { color: "#15584F" }]}>
                     {money(value, code)} · {code}
                   </Text>
                 ))}
@@ -286,7 +286,7 @@ export default function ReportsScreen() {
                     styles.fill,
                     {
                       width: `${totalFor(expense) ? Math.min(100, (totalFor(bankExpense) / totalFor(expense)) * 100) : 0}%`,
-                      backgroundColor: "#17365D",
+                      backgroundColor: "#15584F",
                     },
                   ]}
                 />
@@ -360,7 +360,7 @@ const styles = StyleSheet.create({
   },
   periods: {
     flexDirection: "row-reverse",
-    backgroundColor: "#E8EDF3",
+    backgroundColor: "#F2EFE7",
     padding: 4,
     borderRadius: 13,
     marginBottom: 10,
@@ -373,10 +373,10 @@ const styles = StyleSheet.create({
     marginBottom: 10,
   },
   active: { backgroundColor: "#FFFFFF" },
-  periodText: { color: "#667085", fontWeight: "700" },
-  activeText: { color: "#17365D" },
+  periodText: { color: "#68756F", fontWeight: "700" },
+  activeText: { color: "#15584F" },
   pdfButton: {
-    backgroundColor: "#17365D",
+    backgroundColor: "#15584F",
     borderRadius: 13,
     padding: 13,
     alignItems: "center",
@@ -391,12 +391,12 @@ const styles = StyleSheet.create({
     alignItems: "flex-start",
   },
   summaryItem: { flex: 1, alignItems: "flex-end" },
-  label: { color: "#667085", fontSize: 12 },
+  label: { color: "#68756F", fontSize: 12 },
   value: { fontSize: 14, fontWeight: "800", marginTop: 7, textAlign: "right" },
   divider: {
     width: 1,
     height: 38,
-    backgroundColor: "#E1E7EF",
+    backgroundColor: "#E8E0D2",
     marginHorizontal: 12,
   },
   section: {
@@ -414,10 +414,10 @@ const styles = StyleSheet.create({
     marginBottom: 8,
   },
   lineLabel: { color: "#17212B", fontWeight: "700" },
-  lineValue: { color: "#667085", fontSize: 12, textAlign: "left" },
+  lineValue: { color: "#68756F", fontSize: 12, textAlign: "left" },
   track: {
     height: 9,
-    backgroundColor: "#EDF1F5",
+    backgroundColor: "#F1EEE5",
     borderRadius: 8,
     marginBottom: 17,
     overflow: "hidden",
@@ -459,14 +459,14 @@ const styles = StyleSheet.create({
   },
   categoryName: { color: "#17212B", fontWeight: "700" },
   categoryAmount: {
-    color: "#667085",
+    color: "#68756F",
     fontSize: 11,
     textAlign: "right",
     flex: 1,
   },
   categoryTrack: {
     height: 10,
-    backgroundColor: "#EDF1F5",
+    backgroundColor: "#F1EEE5",
     borderRadius: 8,
     marginTop: 7,
     overflow: "hidden",
@@ -478,5 +478,5 @@ const styles = StyleSheet.create({
     padding: 24,
     marginTop: 15,
   },
-  noDataText: { color: "#667085", textAlign: "right" },
+  noDataText: { color: "#68756F", textAlign: "right" },
 });
