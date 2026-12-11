@@ -706,7 +706,7 @@ const styles = StyleSheet.create({
   entryTitleGroup: { flex: 1, flexDirection: "row-reverse", alignItems: "center", gap: 9 },
   entryDetails: { flexDirection: "row-reverse", alignItems: "center", justifyContent: "space-between", flexWrap: "wrap", gap: 8, paddingTop: 2 },
   entryFooter: { flexDirection: "row-reverse", justifyContent: "flex-start", gap: 9, borderTopWidth: 1, borderTopColor: "#F0F2F5", paddingTop: 9 },
-  entryAction: { minWidth: 62, alignItems: "center", paddingVertical: 7, paddingHorizontal: 12, borderRadius: 9, backgroundColor: "#F6F8FA" },
+  entryAction: { minWidth: 68, alignItems: "center", paddingVertical: 9, paddingHorizontal: 14, borderRadius: 10, backgroundColor: "#DCEEFF", borderWidth: 1, borderColor: "#B9D9F7" },
   rowSelected: { borderWidth: 1, borderColor: "#0F9B8E" },
   checkbox: {
     width: 23,
@@ -731,8 +731,8 @@ const styles = StyleSheet.create({
   },
   meta: { color: "#667085", textAlign: "right", fontSize: 12, lineHeight: 19, flexShrink: 1 },
   amount: { fontSize: 17, fontWeight: "900", textAlign: "right" },
-  edit: { color: "#0F9B8E", fontSize: 13, fontWeight: "800" },
-  delete: { color: "#C26A70", fontSize: 13, fontWeight: "700" },
+  edit: { color: "#174E83", fontSize: 13, fontWeight: "900" },
+  delete: { color: "#A83232", fontSize: 13, fontWeight: "900" },
   empty: {
     backgroundColor: "#FFFFFF",
     borderRadius: 18,
