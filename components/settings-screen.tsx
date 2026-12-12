@@ -27,7 +27,7 @@ import { CloudSync } from "@/components/cloud-sync";
 import { canUseDeviceAuthentication, getLockEnabled, setLockEnabled } from "@/components/app-lock";
 import { nativeBridge } from "@/lib/native-bridge";
 import { APP_PALETTES, type PaletteId } from "@/lib/app-palettes";
-import { ActionCard } from "@/components/action-card";
+import { IconSymbol } from "@/components/ui/icon-symbol";
 import type { IconSymbolName } from "@/components/ui/icon-symbol";
 
 type Panel =
@@ -219,7 +219,13 @@ export default function SettingsScreen() {
             )}
           </Text>
         </View>
-        <View style={styles.grid}>
+        <View style={[styles.grid, { flexDirection: isEn ? "row" : "row-reverse" }]}>
+          <SettingTile
+            title={t("المظهر واللغة", "Appearance & language")}
+            icon="paintpalette.fill"
+            onPress={() => setPanel("appearance")}
+            scale={scale}
+          />
           <SettingTile
             title={t("الحسابات والبنوك", "Accounts & banks")}
             icon="building.columns.fill"
@@ -227,9 +233,9 @@ export default function SettingsScreen() {
             scale={scale}
           />
           <SettingTile
-            title={t("المظهر واللغة", "Appearance & language")}
-            icon="paintpalette.fill"
-            onPress={() => setPanel("appearance")}
+            title={t("ترحيل السنة", "Year rollover")}
+            icon="arrowshape.turn.up.forward.fill"
+            onPress={() => setPanel("rollover")}
             scale={scale}
           />
           <SettingTile
@@ -245,27 +251,21 @@ export default function SettingsScreen() {
             scale={scale}
           />
           <SettingTile
-            title={t("ترحيل السنة", "Year rollover")}
-            icon="arrowshape.turn.up.forward.fill"
-            onPress={() => setPanel("rollover")}
-            scale={scale}
-          />
-          <SettingTile
             title={t("ربط Google", "Connect Google")}
             icon="person.crop.circle"
             onPress={() => setPanel("google")}
             scale={scale}
           />
           <SettingTile
-            title={t("تصنيفات المصروفات", "Expense categories")}
-            icon="tag.fill"
-            onPress={() => setPanel("categories")}
-            scale={scale}
-          />
-          <SettingTile
             title={t("عن مصروفي", "About Masroofi")}
             icon="info.circle.fill"
             onPress={() => setPanel("about")}
+            scale={scale}
+          />
+          <SettingTile
+            title={t("تصنيفات المصروفات", "Expense categories")}
+            icon="tag.fill"
+            onPress={() => setPanel("categories")}
             scale={scale}
           />
         </View>
@@ -461,15 +461,32 @@ function SettingTile({
   onPress: () => void;
   scale: number;
 }) {
+  const { palette } = useThemeContext();
   return (
-    <ActionCard
-      title={title}
-      icon={icon}
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel={title}
       onPress={onPress}
-      tone="primary"
-      minHeight={58}
-      fontScale={scale}
-    />
+      style={({ pressed }) => [
+        styles.settingTile,
+        { opacity: pressed ? 0.78 : 1 },
+      ]}
+    >
+      <View
+        style={[
+          styles.settingTileIconBox,
+          { borderColor: palette.dark, backgroundColor: palette.surface },
+        ]}
+      >
+        <IconSymbol name={icon} size={42} color={palette.dark} />
+      </View>
+      <Text
+        numberOfLines={2}
+        style={[styles.settingTileLabel, { color: palette.text, fontSize: 13 * scale }]}
+      >
+        {title}
+      </Text>
+    </Pressable>
   );
 }
 
@@ -895,7 +912,34 @@ const styles = withAppPalette(StyleSheet.create({
     lineHeight: 20,
     marginTop: 5,
   },
-  grid: { gap: 8 },
+  grid: {
+    flexWrap: "wrap",
+    justifyContent: "space-between",
+    rowGap: 16,
+    marginTop: 18,
+  },
+  settingTile: {
+    width: "31%",
+    alignItems: "center",
+    gap: 5,
+    paddingVertical: 2,
+  },
+  settingTileIconBox: {
+    width: 88,
+    height: 88,
+    maxWidth: "100%",
+    borderWidth: 2,
+    borderRadius: 18,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  settingTileLabel: {
+    width: "100%",
+    minHeight: 36,
+    fontWeight: "800",
+    textAlign: "center",
+    lineHeight: 19,
+  },
   paletteHeadingWrap: { marginTop: 6, marginBottom: 7 },
   paletteHint: { color: "#68756F", fontSize: 12, textAlign: "right", lineHeight: 18 },
   paletteCard: { width: "100%", minHeight: 72, justifyContent: "center", backgroundColor: "#F8F7F2", borderColor: "#E8E0D2", borderWidth: 1, borderRadius: 15, padding: 12, marginBottom: 8 },
