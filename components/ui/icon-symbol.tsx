@@ -19,7 +19,11 @@ const ICON_PATHS = {
   "tag.fill": "M20.6 13.4 13.4 20.6a2 2 0 0 1-2.8 0L3.4 13.4a2 2 0 0 1-.6-1.4V5a2 2 0 0 1 2-2h7a2 2 0 0 1 1.4.6l7.4 7a2 2 0 0 1 0 2.8ZM7.5 8A1.5 1.5 0 1 0 7.5 5a1.5 1.5 0 0 0 0 3Z",
   "info.circle.fill": "M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20Zm1 15h-2v-6h2v6Zm-1-8.2a1.2 1.2 0 1 1 0-2.4 1.2 1.2 0 0 1 0 2.4Z",
   "doc.text.fill": "M6 2h8l5 5v15H6a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2Zm7 1.5V8h4.5L13 3.5ZM8 11v1.5h8V11H8Zm0 3v1.5h8V14H8Zm0 3v1.5h6V17H8Z",
+  "plus": "M11 4h2v7h7v2h-7v7h-2v-7H4v-2h7V4Z",
+  "arrow.left.arrow.right": "M16 4 21 9l-5 5-1.4-1.4L17.2 10H5V8h12.2l-2.6-2.6L16 4ZM8 20l-5-5 5-5 1.4 1.4L6.8 14H19v2H6.8l2.6 2.6L8 20Z",
 } as const;
+
+export type IconSymbolName = keyof typeof ICON_PATHS;
 
 export function IconSymbol({
   name,
@@ -27,7 +31,7 @@ export function IconSymbol({
   color,
   style,
 }: {
-  name: keyof typeof ICON_PATHS;
+  name: IconSymbolName;
   size?: number;
   color: string;
   weight?: string;

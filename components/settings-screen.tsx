@@ -27,9 +27,8 @@ import { CloudSync } from "@/components/cloud-sync";
 import { canUseDeviceAuthentication, getLockEnabled, setLockEnabled } from "@/components/app-lock";
 import { nativeBridge } from "@/lib/native-bridge";
 import { APP_PALETTES, type PaletteId } from "@/lib/app-palettes";
-import { IconSymbol } from "@/components/ui/icon-symbol";
-
-type SettingIconName = "building.columns.fill" | "paintpalette.fill" | "dollarsign.circle.fill" | "lock.shield.fill" | "arrowshape.turn.up.forward.fill" | "person.crop.circle" | "tag.fill" | "info.circle.fill";
+import { ActionCard } from "@/components/action-card";
+import type { IconSymbolName } from "@/components/ui/icon-symbol";
 
 type Panel =
   | "accounts"
@@ -226,56 +225,48 @@ export default function SettingsScreen() {
             icon="building.columns.fill"
             onPress={() => setPanel("accounts")}
             scale={scale}
-            isEn={isEn}
           />
           <SettingTile
             title={t("المظهر واللغة", "Appearance & language")}
             icon="paintpalette.fill"
             onPress={() => setPanel("appearance")}
             scale={scale}
-            isEn={isEn}
           />
           <SettingTile
             title={t("العملة", "Currency")}
             icon="dollarsign.circle.fill"
             onPress={() => setPanel("currency")}
             scale={scale}
-            isEn={isEn}
           />
           <SettingTile
             title={t("النسخ والحماية", "Backup & security")}
             icon="lock.shield.fill"
             onPress={() => setPanel("backup")}
             scale={scale}
-            isEn={isEn}
           />
           <SettingTile
             title={t("ترحيل السنة", "Year rollover")}
             icon="arrowshape.turn.up.forward.fill"
             onPress={() => setPanel("rollover")}
             scale={scale}
-            isEn={isEn}
           />
           <SettingTile
             title={t("ربط Google", "Connect Google")}
             icon="person.crop.circle"
             onPress={() => setPanel("google")}
             scale={scale}
-            isEn={isEn}
           />
           <SettingTile
             title={t("تصنيفات المصروفات", "Expense categories")}
             icon="tag.fill"
             onPress={() => setPanel("categories")}
             scale={scale}
-            isEn={isEn}
           />
           <SettingTile
             title={t("عن مصروفي", "About Masroofi")}
             icon="info.circle.fill"
             onPress={() => setPanel("about")}
             scale={scale}
-            isEn={isEn}
           />
         </View>
       </ScrollView>
@@ -464,54 +455,21 @@ function SettingTile({
   icon,
   onPress,
   scale,
-  isEn,
 }: {
   title: string;
-  icon: SettingIconName;
+  icon: IconSymbolName;
   onPress: () => void;
   scale: number;
-  isEn: boolean;
 }) {
-  const { palette } = useThemeContext();
   return (
-    <Pressable
+    <ActionCard
+      title={title}
+      icon={icon}
       onPress={onPress}
-      accessibilityRole="button"
-      accessibilityLabel={title}
-      style={({ pressed }) => [
-        styles.tile,
-        {
-          flexDirection: isEn ? "row" : "row-reverse",
-          backgroundColor: palette.surface,
-          borderColor: palette.primary,
-        },
-        pressed && styles.tilePressed,
-      ]}
-    >
-      <View style={[styles.tileIcon, { backgroundColor: palette.primarySoft }]}>
-        <IconSymbol name={icon} size={19} color={palette.dark} />
-      </View>
-      <View style={styles.tileCopy}>
-        <Text
-          style={[
-            styles.tileTitle,
-            {
-              color: palette.text,
-              fontSize: 15 * scale,
-              textAlign: isEn ? "left" : "right",
-            },
-          ]}
-        >
-          {title}
-        </Text>
-      </View>
-      <IconSymbol
-        name={isEn ? "chevron.right" : "chevron.left"}
-        size={18}
-        color={palette.muted}
-        style={styles.chevronIcon}
-      />
-    </Pressable>
+      tone="primary"
+      minHeight={58}
+      fontScale={scale}
+    />
   );
 }
 
@@ -938,33 +896,6 @@ const styles = withAppPalette(StyleSheet.create({
     marginTop: 5,
   },
   grid: { gap: 8 },
-  tile: {
-    // 58 dp is approximately 1.5 cm on a standard-density Android screen.
-    minHeight: 58,
-    width: "100%",
-    borderRadius: 14,
-    paddingHorizontal: 13,
-    paddingVertical: 8,
-    alignItems: "center",
-    gap: 10,
-    borderWidth: 1,
-    elevation: 1,
-    shadowColor: "#17212B",
-    shadowOpacity: 0.04,
-    shadowRadius: 4,
-    shadowOffset: { width: 0, height: 2 },
-  },
-  tilePressed: { opacity: 0.76, transform: [{ scale: 0.99 }] },
-  tileIcon: {
-    width: 35,
-    height: 35,
-    borderRadius: 10,
-    alignItems: "center",
-    justifyContent: "center",
-  },
-  tileCopy: { flex: 1, justifyContent: "center" },
-  tileTitle: { fontWeight: "700" },
-  chevronIcon: { width: 18, marginLeft: 0 },
   paletteHeadingWrap: { marginTop: 6, marginBottom: 7 },
   paletteHint: { color: "#68756F", fontSize: 12, textAlign: "right", lineHeight: 18 },
   paletteCard: { width: "100%", minHeight: 72, justifyContent: "center", backgroundColor: "#F8F7F2", borderColor: "#E8E0D2", borderWidth: 1, borderRadius: 15, padding: 12, marginBottom: 8 },
