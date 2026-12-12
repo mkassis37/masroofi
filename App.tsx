@@ -44,6 +44,7 @@ const Stack = createNativeStackNavigator<RootStackParamList>();
 const Tabs = createBottomTabNavigator<MainTabParamList>();
 const DEFAULT_INSETS: EdgeInsets = { top: 0, right: 0, bottom: 0, left: 0 };
 const DEFAULT_FRAME: Rect = { x: 0, y: 0, width: 0, height: 0 };
+const ANDROID_STARTUP_SPLASH_DURATION_MS = 2_000;
 
 const linking: LinkingOptions<RootStackParamList> = {
   prefixes: ["manusmyfinancetracker://"],
@@ -103,13 +104,29 @@ function LanguageTransition({ children }: { children: React.ReactNode }) {
 function AppReadyGate({ children }: { children: React.ReactNode }) {
   const { hydrated, language } = useAppPreferences();
   const { loading } = useFinance();
+  const [splashDurationElapsed, setSplashDurationElapsed] = useState(
+    Platform.OS !== "android",
+  );
   useEffect(() => {
-    if (Platform.OS === "android" && hydrated && !loading) {
+    if (Platform.OS !== "android") return;
+    const timeout = setTimeout(
+      () => setSplashDurationElapsed(true),
+      ANDROID_STARTUP_SPLASH_DURATION_MS,
+    );
+    return () => clearTimeout(timeout);
+  }, []);
+  useEffect(() => {
+    if (
+      Platform.OS === "android" &&
+      splashDurationElapsed &&
+      hydrated &&
+      !loading
+    ) {
       void nativeBridge.markAppReady().catch(() => undefined);
     }
-  }, [hydrated, loading]);
-  if (!hydrated || loading) {
-    return <View accessibilityLabel={language === "en" ? "Loading Masroofi" : "جارٍ تحميل مصروفي"} style={{ flex: 1, alignItems: "center", justifyContent: "center", backgroundColor: "#FBF7EC" }}>
+  }, [hydrated, loading, splashDurationElapsed]);
+  if (!splashDurationElapsed || !hydrated || loading) {
+    return <View accessibilityLabel={language === "en" ? "Loading Masroofi" : "جارٍ تحميل مصروفي"} style={{ flex: 1, alignItems: "center", justifyContent: "center", backgroundColor: "#F5EBDD" }}>
       <Image source={require("./assets/images/masroofi-welcome.webp")} resizeMode="contain" style={{ width: "100%", height: "100%" }} />
     </View>;
   }

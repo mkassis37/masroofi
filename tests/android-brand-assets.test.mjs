@@ -56,5 +56,7 @@ describe("Masroofi Android identity assets", () => {
     const app = readFileSync("App.tsx", "utf8");
     expect(app).toContain("require(\"./assets/images/masroofi-welcome.webp\")");
     expect(app).toContain("resizeMode=\"contain\"");
+    expect(app).toContain("ANDROID_STARTUP_SPLASH_DURATION_MS = 2_000");
+    expect(app).toContain("!splashDurationElapsed || !hydrated || loading");
   });
 });

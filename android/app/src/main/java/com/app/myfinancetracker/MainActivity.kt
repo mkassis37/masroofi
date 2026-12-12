@@ -24,7 +24,9 @@ class MainActivity : ReactActivity() {
         @Volatile
         var appReady = false
         private const val TAG = "MasroofiStartup"
-        private const val MIN_SPLASH_DURATION_MS = 1_200L
+        // Release the native launch overlay as soon as React is ready; AppReadyGate
+        // then displays the full Masroofi artwork for the requested two seconds.
+        private const val MIN_SPLASH_DURATION_MS = 0L
         private const val STARTUP_TIMEOUT_MS = 30_000L
     }
 
