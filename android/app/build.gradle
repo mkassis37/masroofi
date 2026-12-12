@@ -10,6 +10,7 @@ react {
 
 def enableProguardInReleaseBuilds = true
 def reactNativeArchitectures = project.findProperty("reactNativeArchitectures") ?: "arm64-v8a,armeabi-v7a"
+def previewBuildId = System.getenv("GITHUB_SHA")?.take(7)?.toLowerCase() ?: "local"
 
 android {
     namespace "com.app.myfinancetracker"
@@ -38,8 +39,8 @@ android {
             initWith debug
             // Keep the phone-test install separate so a fresh CI debug signing key
             // never forces replacement/uninstall of an existing app or its local data.
-            applicationIdSuffix ".preview"
-            manifestPlaceholders = [appLabel: "مصروفي (تجربة)"]
+            applicationIdSuffix ".preview${previewBuildId}"
+            manifestPlaceholders = [appLabel: "مصروفي (تجربة ${previewBuildId})"]
             matchingFallbacks = ["debug"]
             buildConfigField "boolean", "IS_REACT_NATIVE_DEV_SUPPORT", "false"
         }
