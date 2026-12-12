@@ -1,6 +1,5 @@
 import { withAppPalette } from "@/lib/palette-styles";
 import { useThemeContext } from "@/lib/theme-provider";
-import { PdfActionButton } from "@/components/pdf-action-button";
 import { useMemo, useState } from "react";
 import {
   Alert,
@@ -22,7 +21,6 @@ import {
   type EntryType,
   type FinancialEntry,
 } from "@/lib/finance-context";
-import { generateAndSharePdf } from "@/lib/pdf-reports";
 import { findCurrency } from "@/lib/currencies";
 import { CurrencyDropdown } from "@/components/currency-dropdown";
 import { DatePickerField } from "@/components/date-picker-field";
@@ -354,7 +352,6 @@ export default function EntriesScreen() {
   const {
     entries,
     deleteEntry,
-    exportEntries,
     accounts,
     categories,
     currency,
@@ -369,7 +366,6 @@ export default function EntriesScreen() {
   );
   const [bankFilter, setBankFilter] = useState("all");
   const [openFilter, setOpenFilter] = useState<"type" | "account" | "bank" | null>(null);
-  const [selectedIds, setSelectedIds] = useState<string[]>([]);
   const [editing, setEditing] = useState<FinancialEntry | null>(null);
   const filtered = useMemo(
     () =>
@@ -429,22 +425,6 @@ export default function EntriesScreen() {
         onPress: () => deleteEntry(id),
       },
     ]);
-  const toggleSelected = (id: string) =>
-    setSelectedIds((current) =>
-      current.includes(id)
-        ? current.filter((item) => item !== id)
-        : [...current, id],
-    );
-  const exportSelected = () =>
-    generateAndSharePdf(
-      t("تقرير العمليات المحددة", "Selected transactions report"),
-      `${t("عدد العمليات", "Transactions")}: ${selectedIds.length}`,
-      entries.filter((entry) => selectedIds.includes(entry.id)),
-      currency.symbol,
-      language,
-      numberStyle,
-      accounts,
-    );
   return (
     <ScreenContainer className="px-5 pt-5">
       <FlatList
@@ -538,22 +518,6 @@ export default function EntriesScreen() {
                     allowAll
                     label={t("تصفية حسب العملة")}
                   />
-                  <View style={styles.actionsRow}>
-                    <Pressable
-                      onPress={() => exportEntries(filtered)}
-                      style={styles.action}
-                    >
-                      <Text style={styles.actionText}>{t("استخراج السجل")}</Text>
-                    </Pressable>
-                    <PdfActionButton
-                      compact
-                      onPress={exportSelected}
-                      disabled={!selectedIds.length}
-                      label={t("PDF المحدد", "Selected PDF")}
-                      subtitle={`${selectedIds.length} ${t("عملية محددة", "selected")}`}
-                      accessibilityLabel={t("إنشاء PDF للعمليات المحددة", "Create PDF for selected entries")}
-                    />
-                  </View>
           </View>
         }
         ListEmptyComponent={
@@ -565,7 +529,6 @@ export default function EntriesScreen() {
           </View>
         }
         renderItem={({ item }) => {
-          const selected = selectedIds.includes(item.id);
           const accountName =
             item.type === "transfer"
               ? `${accounts.find((account) => account.id === item.fromAccountId)?.name ?? ""} → ${accounts.find((account) => account.id === item.toAccountId)?.name ?? ""}`
@@ -582,7 +545,7 @@ export default function EntriesScreen() {
             item.currencyCode ?? currency.code,
           );
           return (
-            <View style={[styles.row, selected && styles.rowSelected]}>
+            <View style={styles.row}>
               <View style={styles.entryTop}>
                 <View style={styles.entryTitleGroup}>
                   <View style={[styles.badge, {
@@ -596,15 +559,6 @@ export default function EntriesScreen() {
                   </View>
                   <Text style={styles.note}>{item.note}</Text>
                 </View>
-                <Pressable
-                  onPress={() => toggleSelected(item.id)}
-                  style={[styles.checkbox, selected && styles.checkboxSelected]}
-                  accessibilityRole="checkbox"
-                  accessibilityState={{ checked: selected }}
-                  accessibilityLabel={t("تحديد العملية")}
-                >
-                  <Text style={styles.checkmark}>{selected ? "✓" : ""}</Text>
-                </Pressable>
               </View>
               <View style={styles.entryDetails}>
                 <Text style={[styles.amount, { color: item.type === "debit" ? palette.dark : palette.danger }]}>
@@ -721,18 +675,6 @@ const styles = withAppPalette(StyleSheet.create({
     paddingVertical: 9,
   },
   sortButtonText: { color: "#303A34", fontSize: 12, fontWeight: "800" },
-  actionsRow: { flexDirection: "row-reverse", gap: 8 },
-  action: {
-    flex: 1,
-    borderWidth: 1,
-    borderColor: "#303A34",
-    borderRadius: 12,
-    padding: 11,
-    alignItems: "center",
-  },
-  actionText: { color: "#303A34", fontWeight: "800", fontSize: 12 },
-  actionDisabled: { borderColor: "#E8E0D2" },
-  actionDisabledText: { color: "#98A2B3" },
   row: {
     backgroundColor: "#F8F7F2", borderRadius: 18, padding: 15,
     marginTop: 10, marginHorizontal: 1, gap: 12,
@@ -743,18 +685,6 @@ const styles = withAppPalette(StyleSheet.create({
   entryDetails: { flexDirection: "row-reverse", alignItems: "center", justifyContent: "space-between", flexWrap: "wrap", gap: 8, paddingTop: 2 },
   entryFooter: { flexDirection: "row-reverse", justifyContent: "flex-start", gap: 9, borderTopWidth: 1, borderTopColor: "#F0F2F5", paddingTop: 9 },
   entryAction: { minWidth: 68, alignItems: "center", paddingVertical: 9, paddingHorizontal: 14, borderRadius: 10, backgroundColor: "#DCEEFF", borderWidth: 1, borderColor: "#B9D9F7" },
-  rowSelected: { borderWidth: 1, borderColor: "#303A34" },
-  checkbox: {
-    width: 23,
-    height: 23,
-    borderRadius: 7,
-    borderWidth: 1.5,
-    borderColor: "#C5D0DC",
-    alignItems: "center",
-    justifyContent: "center",
-  },
-  checkboxSelected: { backgroundColor: "#E4EEE8", borderColor: "#303A34" },
-  checkmark: { color: "#25302A", fontWeight: "900" },
   badge: { borderRadius: 9, paddingHorizontal: 7, paddingVertical: 6 },
   badgeText: { fontSize: 10, fontWeight: "800" },
   note: {

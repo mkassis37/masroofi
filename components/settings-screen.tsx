@@ -223,71 +223,59 @@ export default function SettingsScreen() {
         <View style={styles.grid}>
           <SettingTile
             title={t("الحسابات والبنوك", "Accounts & banks")}
-            subtitle={t(
-              "إضافة البنوك وتعديل الأرصدة",
-              "Add banks and edit balances",
-            )}
             icon="building.columns.fill"
             onPress={() => setPanel("accounts")}
             scale={scale}
+            isEn={isEn}
           />
           <SettingTile
             title={t("المظهر واللغة", "Appearance & language")}
-            subtitle={t(
-              "حجم الخط والإضاءة والعربية/English",
-              "Font, brightness and language",
-            )}
             icon="paintpalette.fill"
             onPress={() => setPanel("appearance")}
             scale={scale}
+            isEn={isEn}
           />
           <SettingTile
             title={t("العملة", "Currency")}
-            subtitle={`${currency.name} · ${currency.code}`}
             icon="dollarsign.circle.fill"
             onPress={() => setPanel("currency")}
             scale={scale}
+            isEn={isEn}
           />
           <SettingTile
             title={t("النسخ والحماية", "Backup & security")}
-            subtitle={t(
-              "نسخة يدوية وقفل التطبيق",
-              "Manual backup and app lock",
-            )}
             icon="lock.shield.fill"
             onPress={() => setPanel("backup")}
             scale={scale}
+            isEn={isEn}
           />
           <SettingTile
             title={t("ترحيل السنة", "Year rollover")}
-            subtitle={t(
-              "حفظ بيان الرصيد المدور",
-              "Save carried-forward balance",
-            )}
             icon="arrowshape.turn.up.forward.fill"
             onPress={() => setPanel("rollover")}
             scale={scale}
+            isEn={isEn}
           />
           <SettingTile
             title={t("ربط Google", "Connect Google")}
-            subtitle={t("ربط اختياري للحساب", "Optional account link")}
             icon="person.crop.circle"
             onPress={() => setPanel("google")}
             scale={scale}
+            isEn={isEn}
           />
           <SettingTile
             title={t("تصنيفات المصروفات", "Expense categories")}
-            subtitle={t("ألوان وأيقونات مخصصة", "Custom colors and icons")}
             icon="tag.fill"
             onPress={() => setPanel("categories")}
             scale={scale}
+            isEn={isEn}
           />
           <SettingTile
             title={t("عن مصروفي", "About Masroofi")}
-            subtitle={t("الإصدار واسم المصمم", "Version and designer")}
             icon="info.circle.fill"
             onPress={() => setPanel("about")}
             scale={scale}
+            isEn={isEn}
           />
         </View>
       </ScrollView>
@@ -473,35 +461,56 @@ export default function SettingsScreen() {
 
 function SettingTile({
   title,
-  subtitle,
   icon,
   onPress,
   scale,
+  isEn,
 }: {
   title: string;
-  subtitle: string;
   icon: SettingIconName;
   onPress: () => void;
   scale: number;
+  isEn: boolean;
 }) {
   const { palette } = useThemeContext();
   return (
     <Pressable
       onPress={onPress}
-      style={({ pressed }) => [styles.tile, pressed && { opacity: 0.72 }]}
+      accessibilityRole="button"
+      accessibilityLabel={title}
+      style={({ pressed }) => [
+        styles.tile,
+        {
+          direction: isEn ? "ltr" : "rtl",
+          backgroundColor: palette.surface,
+          borderColor: palette.border,
+        },
+        pressed && styles.tilePressed,
+      ]}
     >
-      <View style={styles.tileIcon}>
+      <View style={[styles.tileIcon, { backgroundColor: palette.primarySoft }]}>
         <IconSymbol name={icon} size={19} color={palette.dark} />
       </View>
       <View style={styles.tileCopy}>
-        <Text style={[styles.tileTitle, { fontSize: 15 * scale }]}>
+        <Text
+          style={[
+            styles.tileTitle,
+            {
+              color: palette.text,
+              fontSize: 15 * scale,
+              textAlign: isEn ? "left" : "right",
+            },
+          ]}
+        >
           {title}
         </Text>
-        <Text style={[styles.tileSubtitle, { fontSize: 11 * scale }]}>
-          {subtitle}
-        </Text>
       </View>
-      <IconSymbol name="chevron.left" size={18} color={palette.muted} style={styles.chevronIcon} />
+      <IconSymbol
+        name={isEn ? "chevron.right" : "chevron.left"}
+        size={18}
+        color={palette.muted}
+        style={styles.chevronIcon}
+      />
     </Pressable>
   );
 }
@@ -912,14 +921,14 @@ const styles = withAppPalette(StyleSheet.create({
     fontWeight: "800",
     textAlign: "right",
     marginTop: 4,
-    marginBottom: 17,
+    marginBottom: 12,
   },
   help: {
     backgroundColor: "#F3EFE5",
-    padding: 17,
+    padding: 13,
     borderRadius: 18,
     alignItems: "flex-end",
-    marginBottom: 16,
+    marginBottom: 12,
   },
   helpTitle: { color: "#303A34", fontWeight: "800" },
   helpText: {
@@ -928,31 +937,33 @@ const styles = withAppPalette(StyleSheet.create({
     lineHeight: 20,
     marginTop: 5,
   },
-  grid: { gap: 9 },
+  grid: { gap: 6 },
   tile: {
-    // 60 dp is approximately 1.5 cm on a standard-density Android screen.
-    height: 60,
+    // 58 dp is approximately 1.5 cm on a standard-density Android screen.
+    height: 58,
     width: "100%",
-    backgroundColor: "#F6F3EB",
     borderRadius: 13,
     paddingHorizontal: 13,
-    flexDirection: "row-reverse",
+    flexDirection: "row",
     alignItems: "center",
-    gap: 10,
+    gap: 11,
     borderWidth: 1,
-    borderColor: "#E7DFD1",
+    elevation: 1,
+    shadowColor: "#17212B",
+    shadowOpacity: 0.04,
+    shadowRadius: 4,
+    shadowOffset: { width: 0, height: 2 },
   },
+  tilePressed: { opacity: 0.76, transform: [{ scale: 0.99 }] },
   tileIcon: {
     width: 35,
     height: 35,
     borderRadius: 10,
-    backgroundColor: "#ECE7DB",
     alignItems: "center",
     justifyContent: "center",
   },
   tileCopy: { flex: 1, justifyContent: "center" },
-  tileTitle: { color: "#252B27", fontWeight: "800", textAlign: "right" },
-  tileSubtitle: { color: "#646D66", textAlign: "right", marginTop: 1, fontSize: 10 },
+  tileTitle: { fontWeight: "700" },
   chevronIcon: { width: 18, marginLeft: 0 },
   paletteHeadingWrap: { marginTop: 6, marginBottom: 7 },
   paletteHint: { color: "#68756F", fontSize: 12, textAlign: "right", lineHeight: 18 },
