@@ -17,6 +17,7 @@ android {
 
     defaultConfig {
         applicationId "com.app.myfinancetracker"
+        manifestPlaceholders = [appLabel: "مصروفي"]
         minSdkVersion rootProject.ext.minSdkVersion
         targetSdkVersion rootProject.ext.targetSdkVersion
         versionCode 20202
@@ -37,7 +38,8 @@ android {
             initWith debug
             // Keep the phone-test install separate so a fresh CI debug signing key
             // never forces replacement/uninstall of an existing app or its local data.
-            applicationIdSuffix ".phone"
+            applicationIdSuffix ".preview"
+            manifestPlaceholders = [appLabel: "مصروفي (تجربة)"]
             matchingFallbacks = ["debug"]
             buildConfigField "boolean", "IS_REACT_NATIVE_DEV_SUPPORT", "false"
         }

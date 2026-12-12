@@ -481,9 +481,9 @@ function SettingTile({
       style={({ pressed }) => [
         styles.tile,
         {
-          direction: isEn ? "ltr" : "rtl",
+          flexDirection: isEn ? "row" : "row-reverse",
           backgroundColor: palette.surface,
-          borderColor: palette.border,
+          borderColor: palette.primary,
         },
         pressed && styles.tilePressed,
       ]}
@@ -937,16 +937,16 @@ const styles = withAppPalette(StyleSheet.create({
     lineHeight: 20,
     marginTop: 5,
   },
-  grid: { gap: 6 },
+  grid: { gap: 8 },
   tile: {
     // 58 dp is approximately 1.5 cm on a standard-density Android screen.
-    height: 58,
+    minHeight: 58,
     width: "100%",
-    borderRadius: 13,
+    borderRadius: 14,
     paddingHorizontal: 13,
-    flexDirection: "row",
+    paddingVertical: 8,
     alignItems: "center",
-    gap: 11,
+    gap: 10,
     borderWidth: 1,
     elevation: 1,
     shadowColor: "#17212B",

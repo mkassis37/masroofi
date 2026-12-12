@@ -107,7 +107,7 @@ jobs:
 
           AAPT="$ANDROID_HOME/build-tools/36.0.0/aapt"
           PACKAGE_ID="$("$AAPT" dump badging "$APK_PATH" | sed -n "s/^package: name='\\([^']*\\)'.*/\\1/p" | head -n 1)"
-          if [[ "$PACKAGE_ID" != "com.app.myfinancetracker.phone" ]]; then
+          if [[ "$PACKAGE_ID" != "com.app.myfinancetracker.preview" ]]; then
             echo "::error::Unexpected APK package ID: $PACKAGE_ID"
             exit 1
           fi
