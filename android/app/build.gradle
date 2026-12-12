@@ -40,7 +40,7 @@ android {
             // Keep the phone-test install separate so a fresh CI debug signing key
             // never forces replacement/uninstall of an existing app or its local data.
             applicationIdSuffix ".preview${previewBuildId}"
-            manifestPlaceholders = [appLabel: "مصروفي (تجربة ${previewBuildId})"]
+            manifestPlaceholders = [appLabel: "مصروفي"]
             matchingFallbacks = ["debug"]
             buildConfigField "boolean", "IS_REACT_NATIVE_DEV_SUPPORT", "false"
         }

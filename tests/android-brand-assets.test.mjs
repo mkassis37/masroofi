@@ -1,4 +1,5 @@
 import { readFileSync } from "node:fs";
+import { PNG } from "pngjs";
 import { describe, expect, it } from "vitest";
 
 function pngDimensions(path) {
@@ -17,18 +18,35 @@ describe("Masroofi Android identity assets", () => {
       ["xxxhdpi", 192],
     ];
     for (const [density, size] of expected) {
-      expect(pngDimensions(`android/app/src/main/res/mipmap-${density}/ic_launcher.png`)).toEqual({
+      const iconPath = `android/app/src/main/res/mipmap-${density}/ic_launcher.png`;
+      expect(PNG.sync.read(readFileSync(iconPath)).width).toBe(size);
+      expect(pngDimensions(iconPath)).toEqual({
         width: size,
         height: size,
       });
     }
-    expect(pngDimensions("android/app/src/main/res/drawable-nodpi/masroofi_app_icon.png")).toEqual({
-      width: 256,
-      height: 256,
+    const appIconPath = "android/app/src/main/res/drawable-nodpi/masroofi_app_icon.png";
+    expect(PNG.sync.read(readFileSync(appIconPath)).width).toBe(432);
+    expect(pngDimensions(appIconPath)).toEqual({
+      width: 432,
+      height: 432,
     });
     const adaptive = readFileSync("android/app/src/main/res/mipmap-anydpi-v26/ic_launcher.xml", "utf8");
     expect(adaptive).toContain("@drawable/masroofi_app_icon");
-    expect(adaptive).toContain("<monochrome android:drawable=\"@drawable/masroofi_app_icon\" />");
+    expect(adaptive).not.toContain("<monochrome");
+
+    const source = PNG.sync.read(readFileSync("assets/images/icon.png"));
+    const installedIcon = PNG.sync.read(readFileSync(appIconPath));
+    const sourceCenter = (Math.floor(source.height / 2) * source.width + Math.floor(source.width / 2)) * 4;
+    const installedCenter = (Math.floor(installedIcon.height / 2) * installedIcon.width + Math.floor(installedIcon.width / 2)) * 4;
+    for (let channel = 0; channel < 3; channel += 1) {
+      expect(Math.abs(installedIcon.data[installedCenter + channel] - source.data[sourceCenter + channel])).toBeLessThanOrEqual(3);
+    }
+
+    const manifest = readFileSync("android/app/src/main/AndroidManifest.xml", "utf8");
+    expect(manifest).toContain('android:label="${appLabel}"');
+    const gradle = readFileSync("android/app/build.gradle", "utf8");
+    expect(gradle).toContain('manifestPlaceholders = [appLabel: "مصروفي"]');
   });
 
   it("retains the original full-height welcome artwork in the app loading gate", () => {

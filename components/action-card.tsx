@@ -64,12 +64,12 @@ export function ActionCard({
           minHeight: minHeight ?? (compact ? 52 : 64),
           flexDirection: isEn ? "row" : "row-reverse",
           alignItems: "center",
-          justifyContent: "space-between",
-          gap: 12,
-          paddingHorizontal: 13,
+          justifyContent: "flex-start",
+          gap: 10,
+          paddingHorizontal: 15,
           paddingVertical: compact ? 7 : 9,
           borderRadius: 15,
-          borderWidth: 1,
+          borderWidth: 1.25,
           borderColor,
           backgroundColor,
           elevation: 1,
@@ -85,18 +85,12 @@ export function ActionCard({
     >
       <View
         style={{
-          width: compact ? 36 : 40,
-          height: compact ? 36 : 40,
           flexShrink: 0,
           alignItems: "center",
           justifyContent: "center",
-          borderRadius: 12,
-          backgroundColor: palette.surface,
-          borderWidth: 1,
-          borderColor: palette.border,
         }}
       >
-        <IconSymbol name={icon} size={compact ? 19 : 21} color={palette.dark} />
+        <IconSymbol name={icon} size={compact ? 21 : 23} color={palette.dark} />
       </View>
       <View
         style={{
@@ -130,11 +124,6 @@ export function ActionCard({
           </Text>
         ) : null}
       </View>
-      <IconSymbol
-        name={isEn ? "chevron.right" : "chevron.left"}
-        size={19}
-        color={palette.muted}
-      />
     </Pressable>
   );
 }
