@@ -19,7 +19,6 @@ import {
   type EntryType,
   type FinancialEntry,
 } from "@/lib/finance-context";
-import { generateAndSharePdf } from "@/lib/pdf-reports";
 import { findCurrency } from "@/lib/currencies";
 import { CurrencyDropdown } from "@/components/currency-dropdown";
 import { DatePickerField } from "@/components/date-picker-field";
@@ -286,7 +285,6 @@ export default function EntriesScreen() {
   const {
     entries,
     deleteEntry,
-    exportEntries,
     accounts,
     categories,
     currency,
@@ -300,7 +298,6 @@ export default function EntriesScreen() {
     "all",
   );
   const [bankFilter, setBankFilter] = useState("all");
-  const [selectedIds, setSelectedIds] = useState<string[]>([]);
   const [editing, setEditing] = useState<FinancialEntry | null>(null);
   const filtered = useMemo(
     () =>
@@ -360,21 +357,6 @@ export default function EntriesScreen() {
         onPress: () => deleteEntry(id),
       },
     ]);
-  const toggleSelected = (id: string) =>
-    setSelectedIds((current) =>
-      current.includes(id)
-        ? current.filter((item) => item !== id)
-        : [...current, id],
-    );
-  const exportSelected = () =>
-    generateAndSharePdf(
-      t("تقرير العمليات المحددة", "Selected transactions report"),
-      `${t("عدد العمليات", "Transactions")}: ${selectedIds.length}`,
-      entries.filter((entry) => selectedIds.includes(entry.id)),
-      currency.symbol,
-      language,
-      numberStyle,
-    );
   return (
     <ScreenContainer className="px-5 pt-5">
       <View style={styles.header}>
@@ -502,28 +484,6 @@ export default function EntriesScreen() {
         allowAll
         label={t("تصفية حسب العملة")}
       />
-      <View style={styles.actionsRow}>
-        <Pressable
-          onPress={() => exportEntries(filtered)}
-          style={styles.action}
-        >
-          <Text style={styles.actionText}>{t("استخراج السجل")}</Text>
-        </Pressable>
-        <Pressable
-          onPress={exportSelected}
-          disabled={!selectedIds.length}
-          style={[styles.action, !selectedIds.length && styles.actionDisabled]}
-        >
-          <Text
-            style={[
-              styles.actionText,
-              !selectedIds.length && styles.actionDisabledText,
-            ]}
-          >
-            {t("PDF المحدد", "Selected PDF")} ({selectedIds.length})
-          </Text>
-        </Pressable>
-      </View>
       <FlatList
         data={filtered}
         keyExtractor={(item) => item.id}
@@ -537,7 +497,6 @@ export default function EntriesScreen() {
           </View>
         }
         renderItem={({ item }) => {
-          const selected = selectedIds.includes(item.id);
           const accountName =
             item.type === "transfer"
               ? `${accounts.find((account) => account.id === item.fromAccountId)?.name ?? ""} → ${accounts.find((account) => account.id === item.toAccountId)?.name ?? ""}`
@@ -554,13 +513,7 @@ export default function EntriesScreen() {
             item.currencyCode ?? currency.code,
           );
           return (
-            <View style={[styles.row, selected && styles.rowSelected]}>
-              <Pressable
-                onPress={() => toggleSelected(item.id)}
-                style={[styles.checkbox, selected && styles.checkboxSelected]}
-              >
-                <Text style={styles.checkmark}>{selected ? "✓" : ""}</Text>
-              </Pressable>
+            <View style={styles.row}>
               <View
                 style={[
                   styles.badge,
@@ -697,18 +650,6 @@ const styles = StyleSheet.create({
     paddingVertical: 9,
   },
   sortButtonText: { color: "#17365D", fontSize: 12, fontWeight: "800" },
-  actionsRow: { flexDirection: "row-reverse", gap: 8 },
-  action: {
-    flex: 1,
-    borderWidth: 1,
-    borderColor: "#0F9B8E",
-    borderRadius: 12,
-    padding: 11,
-    alignItems: "center",
-  },
-  actionText: { color: "#0F9B8E", fontWeight: "800", fontSize: 12 },
-  actionDisabled: { borderColor: "#D8E2EC" },
-  actionDisabledText: { color: "#98A2B3" },
   row: {
     backgroundColor: "#FFFFFF",
     borderRadius: 15,
@@ -718,18 +659,6 @@ const styles = StyleSheet.create({
     alignItems: "center",
     gap: 8,
   },
-  rowSelected: { borderWidth: 1, borderColor: "#0F9B8E" },
-  checkbox: {
-    width: 23,
-    height: 23,
-    borderRadius: 7,
-    borderWidth: 1.5,
-    borderColor: "#C5D0DC",
-    alignItems: "center",
-    justifyContent: "center",
-  },
-  checkboxSelected: { backgroundColor: "#0F9B8E", borderColor: "#0F9B8E" },
-  checkmark: { color: "#FFFFFF", fontWeight: "900" },
   badge: { borderRadius: 9, paddingHorizontal: 7, paddingVertical: 6 },
   badgeText: { fontSize: 10, fontWeight: "800" },
   info: { flex: 1 },
