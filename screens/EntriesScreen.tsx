@@ -1,3 +1,6 @@
+import { withAppPalette } from "@/lib/palette-styles";
+import { useThemeContext } from "@/lib/theme-provider";
+import { PdfActionButton } from "@/components/pdf-action-button";
 import { useMemo, useState } from "react";
 import {
   Alert,
@@ -34,6 +37,7 @@ function EditEntryModal({
   entry: FinancialEntry | null;
   onClose: () => void;
 }) {
+  const { palette } = useThemeContext();
   const { updateEntry, categories, accounts } = useFinance();
   const { t } = useI18n();
   const [amount, setAmount] = useState(entry ? String(entry.amount) : "");
@@ -346,6 +350,7 @@ function LedgerDropdown({
 }
 
 export default function EntriesScreen() {
+  const { palette } = useThemeContext();
   const {
     entries,
     deleteEntry,
@@ -540,20 +545,14 @@ export default function EntriesScreen() {
                     >
                       <Text style={styles.actionText}>{t("استخراج السجل")}</Text>
                     </Pressable>
-                    <Pressable
+                    <PdfActionButton
+                      compact
                       onPress={exportSelected}
                       disabled={!selectedIds.length}
-                      style={[styles.action, !selectedIds.length && styles.actionDisabled]}
-                    >
-                      <Text
-                        style={[
-                          styles.actionText,
-                          !selectedIds.length && styles.actionDisabledText,
-                        ]}
-                      >
-                        {t("PDF المحدد", "Selected PDF")} ({selectedIds.length})
-                      </Text>
-                    </Pressable>
+                      label={t("PDF المحدد", "Selected PDF")}
+                      subtitle={`${selectedIds.length} ${t("عملية محددة", "selected")}`}
+                      accessibilityLabel={t("إنشاء PDF للعمليات المحددة", "Create PDF for selected entries")}
+                    />
                   </View>
           </View>
         }
@@ -587,10 +586,10 @@ export default function EntriesScreen() {
               <View style={styles.entryTop}>
                 <View style={styles.entryTitleGroup}>
                   <View style={[styles.badge, {
-                    backgroundColor: item.type === "debit" ? "#E1F5F1" : item.type === "credit" ? "#FCE8E6" : "#F2EFE7",
+                    backgroundColor: item.type === "debit" ? palette.primarySoft : item.type === "credit" ? "#FCE8E6" : palette.accentSoft,
                   }]}>
                     <Text style={[styles.badgeText, {
-                      color: item.type === "debit" ? "#3D4741" : item.type === "credit" ? "#A83232" : "#3D4741",
+                      color: item.type === "debit" ? palette.dark : item.type === "credit" ? palette.danger : palette.dark,
                     }]}>
                       {item.type === "debit" ? t("مدين", "Debit") : item.type === "credit" ? t("دائن", "Credit") : t("تحويل", "Transfer")}
                     </Text>
@@ -608,7 +607,7 @@ export default function EntriesScreen() {
                 </Pressable>
               </View>
               <View style={styles.entryDetails}>
-                <Text style={[styles.amount, { color: item.type === "debit" ? "#3D4741" : "#A83232" }]}>
+                <Text style={[styles.amount, { color: item.type === "debit" ? palette.dark : palette.danger }]}>
                   {item.type === "debit" ? "+" : item.type === "credit" ? "-" : ""}
                   {formatMoney(item.amount, entryCurrency.symbol, language, numberStyle)}
                 </Text>
@@ -638,7 +637,7 @@ export default function EntriesScreen() {
   );
 }
 
-const styles = StyleSheet.create({
+const styles = withAppPalette(StyleSheet.create({
   list: { flex: 1, minHeight: 0 },
   listContent: { paddingBottom: 28 },
   header: { marginBottom: 14 },
@@ -860,4 +859,4 @@ const styles = StyleSheet.create({
     alignItems: "center",
   },
   primaryText: { color: "#28352E", fontWeight: "800" },
-});
+}));

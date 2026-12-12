@@ -2,6 +2,7 @@ import type { ReactNode } from "react";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { ActivityIndicator, AppState, Platform, Pressable, Text, View } from "react-native";
 import { nativeBridge } from "@/lib/native-bridge";
+import { useThemeContext } from "@/lib/theme-provider";
 
 export async function getLockEnabled(): Promise<boolean> {
   if (Platform.OS !== "android") return false;
@@ -26,6 +27,7 @@ export async function canUseDeviceAuthentication(): Promise<boolean> {
 }
 
 export function AppLock({ children }: { children: ReactNode }) {
+  const { palette } = useThemeContext();
   const [ready, setReady] = useState(Platform.OS !== "android");
   const [enabled, setEnabled] = useState(false);
   const [locked, setLocked] = useState(false);
@@ -106,15 +108,15 @@ export function AppLock({ children }: { children: ReactNode }) {
   }, [enabled, requestAuthentication]);
 
   if (!ready) {
-    return <View style={{ flex: 1, alignItems: "center", justifyContent: "center", backgroundColor: "#F6F8FB" }}><ActivityIndicator color="#303A34" /></View>;
+    return <View style={{ flex: 1, alignItems: "center", justifyContent: "center", backgroundColor: palette.background }}><ActivityIndicator color={palette.primary} /></View>;
   }
   if (!locked) return <>{children}</>;
   return (
-    <View style={{ flex: 1, alignItems: "center", justifyContent: "center", padding: 24, backgroundColor: "#F6F8FB" }}>
-      <Text style={{ color: "#303A34", fontSize: 22, fontWeight: "800", marginBottom: 8 }}>مصروفي مقفل</Text>
-      <Text style={{ color: "#667085", textAlign: "center", marginBottom: 20 }}>أكّد هويتك بالبصمة أو بقفل الشاشة لفتح التطبيق.</Text>
-      <Pressable onPress={() => void requestAuthentication()} style={{ backgroundColor: "#E4EEE8", paddingVertical: 12, paddingHorizontal: 22, borderRadius: 12 }}>
-        <Text style={{ color: "#252B27", fontWeight: "800" }}>فتح التطبيق</Text>
+    <View style={{ flex: 1, alignItems: "center", justifyContent: "center", padding: 24, backgroundColor: palette.background }}>
+      <Text style={{ color: palette.text, fontSize: 22, fontWeight: "800", marginBottom: 8 }}>مصروفي مقفل</Text>
+      <Text style={{ color: palette.muted, textAlign: "center", marginBottom: 20 }}>أكّد هويتك بالبصمة أو بقفل الشاشة لفتح التطبيق.</Text>
+      <Pressable onPress={() => void requestAuthentication()} style={{ backgroundColor: palette.primarySoft, paddingVertical: 12, paddingHorizontal: 22, borderRadius: 12, borderWidth: 1, borderColor: palette.primary }}>
+        <Text style={{ color: palette.text, fontWeight: "800" }}>فتح التطبيق</Text>
       </Pressable>
     </View>
   );

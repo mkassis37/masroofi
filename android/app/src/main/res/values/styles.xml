@@ -4,7 +4,7 @@
         <item name="android:windowBackground">@drawable/launch_background</item>
         <item name="android:colorAccent">#0F9B8E</item>
         <item name="android:windowLightStatusBar">true</item>
-        <item name="android:navigationBarColor">#FFFFFF</item>
-        <item name="android:statusBarColor">#FFFFFF</item>
+        <item name="android:navigationBarColor">#F5EBDD</item>
+        <item name="android:statusBarColor">#F5EBDD</item>
     </style>
 </resources>

@@ -1,3 +1,6 @@
+import { withAppPalette } from "@/lib/palette-styles";
+import { useThemeContext } from "@/lib/theme-provider";
+import { PdfActionButton } from "@/components/pdf-action-button";
 import { useMemo, useState } from "react";
 import { Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 import { ScreenContainer } from "@/components/screen-container";
@@ -23,6 +26,7 @@ function totalsByCurrency(
 }
 
 export default function ReportsScreen() {
+  const { palette } = useThemeContext();
   const { entries, currency, categories, accounts } = useFinance();
   const { t, language, numberStyle } = useI18n();
   const [period, setPeriod] = useState<"month" | "year" | "custom">("month");
@@ -219,22 +223,12 @@ export default function ReportsScreen() {
           onChange={setCurrencyFilter}
           allowAll
         />
-        <Pressable
+        <PdfActionButton
           onPress={exportPdf}
-          style={({ pressed }) => [
-            styles.pdfButton,
-            pressed && { opacity: 0.75 },
-          ]}
-        >
-          <Text style={styles.pdfButtonText}>
-            {t("إنشاء ومشاركة PDF")}{" "}
-            {period === "custom"
-              ? t("للفترة")
-              : period === "month"
-                ? t("للشهر")
-                : t("للسنة")}
-          </Text>
-        </Pressable>
+          label={t("إنشاء PDF", "Create PDF")}
+          subtitle={period === "custom" ? t("تقرير الفترة المحددة", "Selected date range") : period === "month" ? t("تقرير الشهر", "Monthly report") : t("تقرير السنة", "Yearly report")}
+          accessibilityLabel={t("إنشاء ومشاركة تقرير PDF", "Create and share PDF report")}
+        />
         {currencyCodes.length === 0 ? (
           <View style={styles.noData}>
             <Text style={styles.noDataText}>
@@ -250,7 +244,7 @@ export default function ReportsScreen() {
               <View style={styles.summaryItem}>
                 <Text style={styles.label}>{t("الدخل / مدين")}</Text>
                 {Object.entries(income).map(([code, value]) => (
-                  <Text key={code} style={[styles.value, { color: "#303A34" }]}>
+                  <Text key={code} style={[styles.value, { color: palette.dark }]}>
                     {money(value, code)} · {code}
                   </Text>
                 ))}
@@ -259,7 +253,7 @@ export default function ReportsScreen() {
               <View style={styles.summaryItem}>
                 <Text style={styles.label}>{t("المصروف / دائن")}</Text>
                 {Object.entries(expense).map(([code, value]) => (
-                  <Text key={code} style={[styles.value, { color: "#D95D55" }]}>
+                  <Text key={code} style={[styles.value, { color: palette.danger }]}>
                     -{money(value, code)} · {code}
                   </Text>
                 ))}
@@ -268,7 +262,7 @@ export default function ReportsScreen() {
               <View style={styles.summaryItem}>
                 <Text style={styles.label}>{t("التحويلات")}</Text>
                 {Object.entries(transfers).map(([code, value]) => (
-                  <Text key={code} style={[styles.value, { color: "#303A34" }]}>
+                  <Text key={code} style={[styles.value, { color: palette.dark }]}>
                     {money(value, code)} · {code}
                   </Text>
                 ))}
@@ -290,7 +284,7 @@ export default function ReportsScreen() {
                     styles.fill,
                     {
                       width: `${totalFor(expense) ? Math.min(100, (totalFor(cashExpense) / totalFor(expense)) * 100) : 0}%`,
-                      backgroundColor: "#E4EEE8",
+                      backgroundColor: palette.primary,
                     },
                   ]}
                 />
@@ -309,7 +303,7 @@ export default function ReportsScreen() {
                     styles.fill,
                     {
                       width: `${totalFor(expense) ? Math.min(100, (totalFor(bankExpense) / totalFor(expense)) * 100) : 0}%`,
-                      backgroundColor: "#E4EEE8",
+                      backgroundColor: palette.accent,
                     },
                   ]}
                 />
@@ -366,7 +360,7 @@ export default function ReportsScreen() {
     </ScreenContainer>
   );
 }
-const styles = StyleSheet.create({
+const styles = withAppPalette(StyleSheet.create({
   eyebrow: {
     color: "#303A34",
     fontSize: 14,
@@ -414,14 +408,6 @@ const styles = StyleSheet.create({
   active: { backgroundColor: "#E4EEE8" },
   periodText: { color: "#68756F", fontWeight: "700" },
   activeText: { color: "#303A34" },
-  pdfButton: {
-    backgroundColor: "#E4EEE8",
-    borderRadius: 13,
-    padding: 13,
-    alignItems: "center",
-    marginBottom: 15,
-  },
-  pdfButtonText: { color: "#252B27", fontWeight: "800", fontSize: 13 },
   summary: {
     flexDirection: "row-reverse",
     backgroundColor: "#F8F7F2",
@@ -518,4 +504,4 @@ const styles = StyleSheet.create({
     marginTop: 15,
   },
   noDataText: { color: "#68756F", textAlign: "right" },
-});
+}));

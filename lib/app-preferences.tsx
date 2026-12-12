@@ -9,13 +9,16 @@ import React, {
 
 export type AppLanguage = "ar" | "en";
 export type BrightnessMode = "system" | "light" | "dark";
+export type { PaletteId } from "./app-palettes";
 export type { NumberStyle } from "./number-format";
 import type { NumberStyle } from "./number-format";
+import { DEFAULT_PALETTE_ID, normalizePaletteId, type PaletteId } from "./app-palettes";
 
-type Preferences = {
+export type Preferences = {
   language: AppLanguage;
   fontScale: number;
   brightness: BrightnessMode;
+  paletteId: PaletteId;
   numberStyle: NumberStyle;
   lastBackupAt: number | null;
   reminderDays: number;
@@ -30,6 +33,7 @@ type PreferencesContextValue = Preferences & {
   setLanguage: (value: AppLanguage) => void;
   setFontScale: (value: number) => void;
   setBrightness: (value: BrightnessMode) => void;
+  setPaletteId: (value: PaletteId) => void;
   setNumberStyle: (value: NumberStyle) => void;
   applySyncedPreferences: (
     language: AppLanguage,
@@ -48,6 +52,7 @@ const defaults: Preferences = {
   language: "ar",
   fontScale: 1,
   brightness: "system",
+  paletteId: DEFAULT_PALETTE_ID,
   numberStyle: "arabic-indic",
   lastBackupAt: null,
   reminderDays: 30,
@@ -56,6 +61,33 @@ const defaults: Preferences = {
   ledgerSortDirection: "desc",
   updatedAt: 0,
 };
+
+export function mergeStoredPreferences(raw: string | null): Preferences {
+  if (!raw) return { ...defaults };
+  try {
+    const saved = JSON.parse(raw) as Partial<Preferences> & {
+      autoUpdateChecks?: boolean;
+    };
+    const legacyAutoUpdateChecks =
+      typeof saved.autoUpdateChecks === "boolean" ? saved.autoUpdateChecks : true;
+    return {
+      ...defaults,
+      ...saved,
+      paletteId: normalizePaletteId(saved.paletteId),
+      autoGitHubChecks:
+        typeof saved.autoGitHubChecks === "boolean"
+          ? saved.autoGitHubChecks
+          : legacyAutoUpdateChecks,
+      autoOtaChecks:
+        typeof saved.autoOtaChecks === "boolean"
+          ? saved.autoOtaChecks
+          : legacyAutoUpdateChecks,
+    };
+  } catch {
+    return { ...defaults };
+  }
+}
+
 const PreferencesContext = createContext<PreferencesContextValue | null>(null);
 
 export function AppPreferencesProvider({
@@ -68,30 +100,7 @@ export function AppPreferencesProvider({
   useEffect(() => {
     AsyncStorage.getItem(KEY)
       .then((raw) => {
-        if (!raw) return;
-        try {
-          const saved = JSON.parse(raw) as Partial<Preferences> & {
-            autoUpdateChecks?: boolean;
-          };
-          const legacyAutoUpdateChecks =
-            typeof saved.autoUpdateChecks === "boolean"
-              ? saved.autoUpdateChecks
-              : true;
-          setState({
-            ...defaults,
-            ...saved,
-            autoGitHubChecks:
-              typeof saved.autoGitHubChecks === "boolean"
-                ? saved.autoGitHubChecks
-                : legacyAutoUpdateChecks,
-            autoOtaChecks:
-              typeof saved.autoOtaChecks === "boolean"
-                ? saved.autoOtaChecks
-                : legacyAutoUpdateChecks,
-          });
-        } catch {
-          // Ignore malformed local preferences and keep safe defaults.
-        }
+        setState(mergeStoredPreferences(raw));
       })
       .catch(() => undefined)
       .finally(() => setHydrated(true));
@@ -113,6 +122,7 @@ export function AppPreferencesProvider({
       setFontScale: (fontScale: number) => updateLocal({ fontScale }),
       setBrightness: (brightness: BrightnessMode) =>
         updateLocal({ brightness }),
+      setPaletteId: (paletteId: PaletteId) => updateLocal({ paletteId }),
       setNumberStyle: (numberStyle: NumberStyle) =>
         state.numberStyle === numberStyle
           ? undefined

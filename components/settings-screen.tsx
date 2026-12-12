@@ -1,3 +1,4 @@
+import { withAppPalette } from "@/lib/palette-styles";
 import { useEffect, useMemo, useState } from "react";
 import {
   Alert,
@@ -25,6 +26,10 @@ import { formatDigits } from "@/lib/number-format";
 import { CloudSync } from "@/components/cloud-sync";
 import { canUseDeviceAuthentication, getLockEnabled, setLockEnabled } from "@/components/app-lock";
 import { nativeBridge } from "@/lib/native-bridge";
+import { APP_PALETTES, type PaletteId } from "@/lib/app-palettes";
+import { IconSymbol } from "@/components/ui/icon-symbol";
+
+type SettingIconName = "building.columns.fill" | "paintpalette.fill" | "dollarsign.circle.fill" | "lock.shield.fill" | "arrowshape.turn.up.forward.fill" | "person.crop.circle" | "tag.fill" | "info.circle.fill";
 
 type Panel =
   | "accounts"
@@ -64,10 +69,12 @@ export default function SettingsScreen() {
     language,
     fontScale,
     brightness,
+    paletteId,
     numberStyle,
     setLanguage,
     setFontScale,
     setBrightness,
+    setPaletteId,
     setNumberStyle,
     markBackupComplete,
     autoGitHubChecks,
@@ -75,7 +82,7 @@ export default function SettingsScreen() {
     autoOtaChecks,
     setAutoOtaChecks,
   } = useAppPreferences();
-  const { setColorScheme } = useThemeContext();
+  const { setColorScheme, palette } = useThemeContext();
   const [panel, setPanel] = useState<Panel>(null);
   const [cash, setCash] = useState(String(openingCash));
   const [bank, setBank] = useState(String(openingBank));
@@ -85,7 +92,7 @@ export default function SettingsScreen() {
   const [editingName, setEditingName] = useState("");
   const [currencyQuery, setCurrencyQuery] = useState("");
   const [categoryName, setCategoryName] = useState("");
-  const [categoryColor, setCategoryColor] = useState("#0F9B8E");
+  const [categoryColor, setCategoryColor] = useState(palette.primary);
   const [categoryIcon, setCategoryIcon] = useState("●");
   const [rolloverYearValue, setRolloverYearValue] = useState(
     String(new Date().getFullYear()),
@@ -93,6 +100,7 @@ export default function SettingsScreen() {
   const isEn = language === "en";
   const t = (ar: string, en: string) => (isEn ? en : ar);
   const scale = fontScale;
+  useEffect(() => setCategoryColor(palette.primary), [palette.primary]);
   const filteredCurrencies = useMemo(
     () =>
       CURRENCIES.filter((item) =>
@@ -219,7 +227,7 @@ export default function SettingsScreen() {
               "إضافة البنوك وتعديل الأرصدة",
               "Add banks and edit balances",
             )}
-            icon="▣"
+            icon="building.columns.fill"
             onPress={() => setPanel("accounts")}
             scale={scale}
           />
@@ -229,14 +237,14 @@ export default function SettingsScreen() {
               "حجم الخط والإضاءة والعربية/English",
               "Font, brightness and language",
             )}
-            icon="◐"
+            icon="paintpalette.fill"
             onPress={() => setPanel("appearance")}
             scale={scale}
           />
           <SettingTile
             title={t("العملة", "Currency")}
             subtitle={`${currency.name} · ${currency.code}`}
-            icon="د"
+            icon="dollarsign.circle.fill"
             onPress={() => setPanel("currency")}
             scale={scale}
           />
@@ -246,7 +254,7 @@ export default function SettingsScreen() {
               "نسخة يدوية وقفل التطبيق",
               "Manual backup and app lock",
             )}
-            icon="✓"
+            icon="lock.shield.fill"
             onPress={() => setPanel("backup")}
             scale={scale}
           />
@@ -256,28 +264,28 @@ export default function SettingsScreen() {
               "حفظ بيان الرصيد المدور",
               "Save carried-forward balance",
             )}
-            icon="↻"
+            icon="arrowshape.turn.up.forward.fill"
             onPress={() => setPanel("rollover")}
             scale={scale}
           />
           <SettingTile
             title={t("ربط Google", "Connect Google")}
             subtitle={t("ربط اختياري للحساب", "Optional account link")}
-            icon="G"
+            icon="person.crop.circle"
             onPress={() => setPanel("google")}
             scale={scale}
           />
           <SettingTile
             title={t("تصنيفات المصروفات", "Expense categories")}
             subtitle={t("ألوان وأيقونات مخصصة", "Custom colors and icons")}
-            icon="✦"
+            icon="tag.fill"
             onPress={() => setPanel("categories")}
             scale={scale}
           />
           <SettingTile
             title={t("عن مصروفي", "About Masroofi")}
             subtitle={t("الإصدار واسم المصمم", "Version and designer")}
-            icon="i"
+            icon="info.circle.fill"
             onPress={() => setPanel("about")}
             scale={scale}
           />
@@ -351,6 +359,8 @@ export default function SettingsScreen() {
                   setLanguage={setLanguage}
                   numberStyle={numberStyle}
                   setNumberStyle={setNumberStyle}
+                  paletteId={paletteId}
+                  setPaletteId={setPaletteId}
                   fontScale={fontScale}
                   setFontScale={setFontScale}
                   brightness={brightness}
@@ -360,6 +370,7 @@ export default function SettingsScreen() {
                   }}
                   t={t}
                   scale={scale}
+                  palette={palette}
                 />
               )}{" "}
               {panel === "currency" && (
@@ -469,17 +480,18 @@ function SettingTile({
 }: {
   title: string;
   subtitle: string;
-  icon: string;
+  icon: SettingIconName;
   onPress: () => void;
   scale: number;
 }) {
+  const { palette } = useThemeContext();
   return (
     <Pressable
       onPress={onPress}
       style={({ pressed }) => [styles.tile, pressed && { opacity: 0.72 }]}
     >
       <View style={styles.tileIcon}>
-        <Text style={styles.tileIconText}>{icon}</Text>
+        <IconSymbol name={icon} size={19} color={palette.dark} />
       </View>
       <View style={styles.tileCopy}>
         <Text style={[styles.tileTitle, { fontSize: 15 * scale }]}>
@@ -489,7 +501,7 @@ function SettingTile({
           {subtitle}
         </Text>
       </View>
-      <Text style={styles.chevron}>‹</Text>
+      <IconSymbol name="chevron.left" size={18} color={palette.muted} style={styles.chevronIcon} />
     </Pressable>
   );
 }
@@ -669,12 +681,15 @@ function AppearancePanel({
   setLanguage,
   numberStyle,
   setNumberStyle,
+  paletteId,
+  setPaletteId,
   fontScale,
   setFontScale,
   brightness,
   setBrightness,
   t,
   scale,
+  palette,
 }: any) {
   return (
     <View>
@@ -773,6 +788,33 @@ function AppearancePanel({
           </Pressable>
         ))}
       </View>
+      <View style={styles.paletteHeadingWrap}>
+        <Text style={styles.panelSection}>{t("ألوان التطبيق", "App colors")}</Text>
+        <Text style={styles.paletteHint}>{t("اختر مجموعة لتتغير ألوان الشاشات فورًا.", "Choose a palette to update the app colors instantly.")}</Text>
+      </View>
+      {APP_PALETTES.map((option) => {
+        const selected = paletteId === option.id;
+        return (
+          <Pressable
+            key={option.id}
+            accessibilityRole="radio"
+            accessibilityState={{ selected }}
+            accessibilityLabel={t(option.nameAr, option.nameEn)}
+            onPress={() => setPaletteId(option.id as PaletteId)}
+            style={[styles.paletteCard, selected && styles.paletteCardSelected, selected && { borderColor: palette.primary }]}
+          >
+            <View style={styles.paletteCardHeader}>
+              <Text style={styles.paletteName}>{t(option.nameAr, option.nameEn)}</Text>
+              {selected && <Text style={[styles.paletteCheck, { color: palette.dark }]}>✓</Text>}
+            </View>
+            <View style={styles.paletteSwatches}>
+              {[option.dark, option.primary, option.accent, option.background, option.surface].map((color, index) => (
+                <View key={`${option.id}-${index}`} style={[styles.paletteSwatch, { backgroundColor: color }]} />
+              ))}
+            </View>
+          </Pressable>
+        );
+      })}
     </View>
   );
 }
@@ -807,6 +849,7 @@ function BackupPanel({ onBackup, onRestore, t }: {
   onRestore: () => Promise<boolean>;
   t: (ar: string, en: string) => string;
 }) {
+  const { palette } = useThemeContext();
   const [busy, setBusy] = useState(false);
   const [lockEnabled, setLockEnabledState] = useState(false);
   const [lockSupported, setLockSupported] = useState(false);
@@ -847,7 +890,7 @@ function BackupPanel({ onBackup, onRestore, t }: {
       {Platform.OS === "android" && (
         <View style={styles.switchRow}>
           <Text style={styles.rowName}>{t("قفل التطبيق بالبصمة أو قفل الجهاز", "Lock with biometrics or device credential")}</Text>
-          <Switch value={lockEnabled} onValueChange={(value) => void toggleLock(value)} disabled={!lockSupported} trackColor={{ true: "#0F9B8E" }} />
+          <Switch value={lockEnabled} onValueChange={(value) => void toggleLock(value)} disabled={!lockSupported} trackColor={{ true: palette.primary }} />
         </View>
       )}
       <Text style={styles.panelSection}>{t("النسخ الاحتياطي", "Backup and restore")}</Text>
@@ -862,7 +905,7 @@ function BackupPanel({ onBackup, onRestore, t }: {
   );
 }
 
-const styles = StyleSheet.create({
+const styles = withAppPalette(StyleSheet.create({
   eyebrow: { color: "#303A34", fontWeight: "700", textAlign: "right" },
   title: {
     color: "#17212B",
@@ -907,11 +950,19 @@ const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "center",
   },
-  tileIconText: { color: "#303A34", fontWeight: "900", fontSize: 18 },
   tileCopy: { flex: 1, justifyContent: "center" },
   tileTitle: { color: "#252B27", fontWeight: "800", textAlign: "right" },
   tileSubtitle: { color: "#646D66", textAlign: "right", marginTop: 1, fontSize: 10 },
-  chevron: { color: "#58645D", fontSize: 25, width: 18, textAlign: "left" },
+  chevronIcon: { width: 18, marginLeft: 0 },
+  paletteHeadingWrap: { marginTop: 6, marginBottom: 7 },
+  paletteHint: { color: "#68756F", fontSize: 12, textAlign: "right", lineHeight: 18 },
+  paletteCard: { width: "100%", minHeight: 72, justifyContent: "center", backgroundColor: "#F8F7F2", borderColor: "#E8E0D2", borderWidth: 1, borderRadius: 15, padding: 12, marginBottom: 8 },
+  paletteCardSelected: { borderWidth: 2, backgroundColor: "#E4EEE8" },
+  paletteCardHeader: { flexDirection: "row-reverse", alignItems: "center", justifyContent: "space-between", marginBottom: 9 },
+  paletteName: { color: "#17212B", fontSize: 13, fontWeight: "800", textAlign: "right", flex: 1 },
+  paletteCheck: { fontSize: 17, fontWeight: "900", paddingHorizontal: 3 },
+  paletteSwatches: { flexDirection: "row-reverse", gap: 7 },
+  paletteSwatch: { height: 16, flex: 1, borderRadius: 6, borderWidth: 1, borderColor: "#E8E0D2" },
   backdrop: {
     flex: 1,
     backgroundColor: "rgba(15,23,42,.38)",
@@ -1048,4 +1099,4 @@ const styles = StyleSheet.create({
     textAlign: "right",
     marginBottom: 10,
   },
-});
+}));

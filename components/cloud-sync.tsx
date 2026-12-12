@@ -1,3 +1,4 @@
+import { withAppPalette } from "@/lib/palette-styles";
 import { useState } from "react";
 import { Alert, Modal, Pressable, StyleSheet, Text, View } from "react-native";
 
@@ -102,7 +103,7 @@ export function CloudSync() {
   </>;
 }
 
-const styles = StyleSheet.create({
+const styles = withAppPalette(StyleSheet.create({
   card: { backgroundColor: "#F8F7F2", borderRadius: 18, padding: 17, marginTop: 14 },
   title: { color: "#17212B", fontSize: 15, fontWeight: "800", textAlign: "right" },
   text: { color: "#667085", textAlign: "right", fontSize: 12, lineHeight: 19, marginTop: 7 },
@@ -121,4 +122,4 @@ const styles = StyleSheet.create({
   modalButton: { flex: 1, backgroundColor: "#667085", borderRadius: 10, padding: 12, alignItems: "center" },
   modalPrimary: { backgroundColor: "#E4EEE8" },
   modalButtonText: { color: "#252B27", fontWeight: "800", fontSize: 12 },
-});
+}));

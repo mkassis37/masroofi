@@ -68,7 +68,7 @@ function MainTabs() {
   const bottomPadding = Platform.OS === "web" ? 12 : Math.max(bottom, 8);
   return (
     <Tabs.Navigator screenOptions={{
-      tabBarActiveTintColor: "#303A34",
+      tabBarActiveTintColor: colors.tint,
       headerShown: false,
       tabBarButton: props => <HapticTab {...props} />,
       tabBarStyle: { paddingTop: 8, paddingBottom: bottomPadding, height: 56 + bottomPadding, backgroundColor: colors.background, borderTopColor: colors.border, borderTopWidth: 0.5, elevation: 8, shadowColor: "#164E46", shadowOpacity: 0.08, shadowRadius: 12 },
@@ -110,7 +110,7 @@ function AppReadyGate({ children }: { children: React.ReactNode }) {
   }, [hydrated, loading]);
   if (!hydrated || loading) {
     return <View accessibilityLabel={language === "en" ? "Loading Masroofi" : "جارٍ تحميل مصروفي"} style={{ flex: 1, alignItems: "center", justifyContent: "center", backgroundColor: "#FBF7EC" }}>
-      <Image source={require("./assets/images/masroofi-welcome.png")} resizeMode="contain" style={{ width: "100%", height: "100%" }} />
+      <Image source={require("./assets/images/masroofi-welcome.webp")} resizeMode="contain" style={{ width: "100%", height: "100%" }} />
     </View>;
   }
   return <>{children}</>;

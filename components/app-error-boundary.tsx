@@ -1,3 +1,4 @@
+import { withAppPalette } from "@/lib/palette-styles";
 import React, { useEffect } from "react";
 import {
   NativeModules,
@@ -62,7 +63,7 @@ export default class AppErrorBoundary extends React.Component<BoundaryProps, Bou
   }
 }
 
-const styles = StyleSheet.create({
+const styles = withAppPalette(StyleSheet.create({
   container: {
     flex: 1,
     justifyContent: "center",
@@ -95,4 +96,4 @@ const styles = StyleSheet.create({
     fontSize: 16,
     fontWeight: "700",
   },
-});
+}));
