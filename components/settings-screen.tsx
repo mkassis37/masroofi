@@ -501,20 +501,28 @@ function SettingTile({
   return (
     <Pressable
       onPress={onPress}
-      style={({ pressed }) => [styles.tile, pressed && { opacity: 0.72 }]}
+      accessibilityRole="button"
+      style={({ pressed }) => [
+        styles.tile,
+        pressed && { opacity: 0.76, backgroundColor: "#EAF5F3" },
+      ]}
     >
-      <View style={styles.tileIcon}>
-        <Text style={styles.tileIconText}>{icon}</Text>
-      </View>
       <View style={styles.tileCopy}>
-        <Text style={[styles.tileTitle, { fontSize: 15 * scale }]}>
-          {title}
-        </Text>
+        <View style={styles.tileHeading}>
+          <View style={styles.tileIcon}>
+            <Text style={styles.tileIconText}>{icon}</Text>
+          </View>
+          <Text style={[styles.tileTitle, { fontSize: 15 * scale }]}>
+            {title}
+          </Text>
+        </View>
         <Text style={[styles.tileSubtitle, { fontSize: 11 * scale }]}>
           {subtitle}
         </Text>
       </View>
-      <Text style={styles.chevron}>‹</Text>
+      <View style={styles.chevronWrap}>
+        <Text style={styles.chevron}>‹</Text>
+      </View>
     </Pressable>
   );
 }
@@ -890,28 +898,45 @@ const styles = StyleSheet.create({
     lineHeight: 20,
     marginTop: 5,
   },
-  grid: { gap: 10 },
+  grid: { gap: 7 },
   tile: {
-    backgroundColor: "#FFFFFF",
-    borderRadius: 17,
-    padding: 14,
+    backgroundColor: "#F7FBFA",
+    borderRadius: 14,
+    borderWidth: 1.2,
+    borderColor: "#B8CECA",
+    paddingHorizontal: 11,
+    paddingVertical: 8,
+    minHeight: 72,
     flexDirection: "row-reverse",
     alignItems: "center",
-    gap: 12,
+    gap: 9,
   },
   tileIcon: {
-    width: 42,
-    height: 42,
-    borderRadius: 14,
+    width: 31,
+    height: 31,
+    borderRadius: 10,
     backgroundColor: "#E1F5F1",
     alignItems: "center",
     justifyContent: "center",
   },
-  tileIconText: { color: "#0F9B8E", fontWeight: "900", fontSize: 19 },
-  tileCopy: { flex: 1 },
+  tileIconText: { color: "#0F9B8E", fontWeight: "900", fontSize: 16 },
+  tileCopy: { flex: 1, gap: 2 },
+  tileHeading: {
+    flexDirection: "row-reverse",
+    alignItems: "center",
+    gap: 8,
+  },
   tileTitle: { color: "#17212B", fontWeight: "800", textAlign: "right" },
-  tileSubtitle: { color: "#667085", textAlign: "right", marginTop: 3 },
-  chevron: { color: "#98A2B3", fontSize: 24 },
+  tileSubtitle: { color: "#667085", textAlign: "right", marginTop: 1 },
+  chevronWrap: {
+    width: 27,
+    height: 27,
+    borderRadius: 9,
+    backgroundColor: "#E7F1EF",
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  chevron: { color: "#536B68", fontSize: 21, lineHeight: 24 },
   backdrop: {
     flex: 1,
     backgroundColor: "rgba(15,23,42,.38)",
