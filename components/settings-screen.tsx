@@ -642,7 +642,7 @@ function CategoriesPanel(props: any) {
             onPress={() => setCategoryIcon(icon)}
             style={[styles.iconChoice, categoryIcon === icon && styles.iconActive]}
           >
-            <Text style={{ color: "#15584F" }}>{icon}</Text>
+            <Text style={{ color: "#303A34" }}>{icon}</Text>
           </Pressable>
         ))}
       </View>
@@ -863,7 +863,7 @@ function BackupPanel({ onBackup, onRestore, t }: {
 }
 
 const styles = StyleSheet.create({
-  eyebrow: { color: "#0F9B8E", fontWeight: "700", textAlign: "right" },
+  eyebrow: { color: "#303A34", fontWeight: "700", textAlign: "right" },
   title: {
     color: "#17212B",
     fontWeight: "800",
@@ -872,15 +872,15 @@ const styles = StyleSheet.create({
     marginBottom: 17,
   },
   help: {
-    backgroundColor: "#E1F5F1",
+    backgroundColor: "#F3EFE5",
     padding: 17,
     borderRadius: 18,
     alignItems: "flex-end",
     marginBottom: 16,
   },
-  helpTitle: { color: "#0F6E66", fontWeight: "800" },
+  helpTitle: { color: "#303A34", fontWeight: "800" },
   helpText: {
-    color: "#347D76",
+    color: "#606961",
     textAlign: "right",
     lineHeight: 20,
     marginTop: 5,
@@ -889,28 +889,29 @@ const styles = StyleSheet.create({
   tile: {
     // 60 dp is approximately 1.5 cm on a standard-density Android screen.
     height: 60,
-    backgroundColor: "#DCEEFF",
+    width: "100%",
+    backgroundColor: "#F6F3EB",
     borderRadius: 13,
     paddingHorizontal: 13,
     flexDirection: "row-reverse",
     alignItems: "center",
     gap: 10,
     borderWidth: 1,
-    borderColor: "#C5DFF7",
+    borderColor: "#E7DFD1",
   },
   tileIcon: {
     width: 35,
     height: 35,
     borderRadius: 10,
-    backgroundColor: "#B9D9F7",
+    backgroundColor: "#ECE7DB",
     alignItems: "center",
     justifyContent: "center",
   },
-  tileIconText: { color: "#174E83", fontWeight: "900", fontSize: 18 },
+  tileIconText: { color: "#303A34", fontWeight: "900", fontSize: 18 },
   tileCopy: { flex: 1, justifyContent: "center" },
-  tileTitle: { color: "#163A5C", fontWeight: "800", textAlign: "right" },
-  tileSubtitle: { color: "#426789", textAlign: "right", marginTop: 1, fontSize: 10 },
-  chevron: { color: "#315F88", fontSize: 25, width: 18, textAlign: "left" },
+  tileTitle: { color: "#252B27", fontWeight: "800", textAlign: "right" },
+  tileSubtitle: { color: "#646D66", textAlign: "right", marginTop: 1, fontSize: 10 },
+  chevron: { color: "#58645D", fontSize: 25, width: 18, textAlign: "left" },
   backdrop: {
     flex: 1,
     backgroundColor: "rgba(15,23,42,.38)",
@@ -930,7 +931,7 @@ const styles = StyleSheet.create({
     marginBottom: 15,
   },
   modalTitle: { color: "#17212B", fontWeight: "800" },
-  close: { color: "#0F9B8E", fontWeight: "800" },
+  close: { color: "#303A34", fontWeight: "800" },
   panelSection: {
     color: "#17212B",
     fontSize: 16,
@@ -940,7 +941,7 @@ const styles = StyleSheet.create({
     marginBottom: 8,
   },
   input: {
-    backgroundColor: "#FFFFFF",
+    backgroundColor: "#F8F7F2",
     borderColor: "#DDE5EE",
     borderWidth: 1,
     borderRadius: 12,
@@ -950,25 +951,27 @@ const styles = StyleSheet.create({
     color: "#17212B",
   },
   primary: {
-    backgroundColor: "#15584F",
+    backgroundColor: "#E4EEE8",
+    borderWidth: 1,
+    borderColor: "#CADDD3",
     borderRadius: 12,
     padding: 13,
     alignItems: "center",
     marginBottom: 9,
   },
-  primaryText: { color: "#FFFFFF", fontWeight: "800" },
+  primaryText: { color: "#28352E", fontWeight: "800" },
   rowLine: {
     flexDirection: "row-reverse",
     alignItems: "center",
     gap: 12,
-    backgroundColor: "#FFFFFF",
+    backgroundColor: "#F8F7F2",
     padding: 11,
     borderRadius: 11,
     marginBottom: 6,
   },
   rowName: { flex: 1, color: "#17212B", fontWeight: "700", textAlign: "right" },
   inlineAction: { backgroundColor: "#D7F1ED", borderColor: "#9AD8CE", borderWidth: 1, borderRadius: 9, paddingVertical: 7, paddingHorizontal: 12 },
-  action: { color: "#0F6E66", fontWeight: "900" },
+  action: { color: "#303A34", fontWeight: "900" },
   inlineDelete: { backgroundColor: "#FDECEC", borderColor: "#F4C5C5", borderWidth: 1, borderRadius: 9, paddingVertical: 7, paddingHorizontal: 12 },
   delete: { color: "#D95D55", fontWeight: "800" },
   choices: {
@@ -986,7 +989,7 @@ const styles = StyleSheet.create({
   choiceActive: {
     backgroundColor: "#D7F1ED",
     borderWidth: 1,
-    borderColor: "#0F9B8E",
+    borderColor: "#303A34",
   },
   dot: { width: 29, height: 29, borderRadius: 15 },
   dotActive: { borderWidth: 3, borderColor: "#17212B" },
@@ -1000,13 +1003,13 @@ const styles = StyleSheet.create({
   },
   iconActive: {
     borderWidth: 1,
-    borderColor: "#0F9B8E",
+    borderColor: "#303A34",
     backgroundColor: "#D7F1ED",
   },
   currencyRow: {
     flexDirection: "row-reverse",
     justifyContent: "space-between",
-    backgroundColor: "#FFFFFF",
+    backgroundColor: "#F8F7F2",
     padding: 12,
     borderRadius: 11,
     marginBottom: 6,
@@ -1018,7 +1021,7 @@ const styles = StyleSheet.create({
     marginBottom: 15,
   },
   balancePreview: {
-    color: "#0F9B8E",
+    color: "#303A34",
     fontSize: 24,
     fontWeight: "900",
     textAlign: "right",
@@ -1027,19 +1030,19 @@ const styles = StyleSheet.create({
   history: { color: "#68756F", textAlign: "right", marginTop: 8 },
   backupPanel: { paddingTop: 4, paddingBottom: 12 },
   backupCreate: { minHeight: 64, justifyContent: "center", borderRadius: 17, marginTop: 12 },
-  backupRestore: { minHeight: 64, justifyContent: "center", borderRadius: 17, backgroundColor: "#0F9B8E", marginTop: 8 },
+  backupRestore: { minHeight: 64, justifyContent: "center", borderRadius: 17, backgroundColor: "#E4EEE8", marginTop: 8 },
   backupHint: { color: "#68756F", textAlign: "right", lineHeight: 21, marginTop: 10 },
   switchRow: {
     flexDirection: "row-reverse",
     justifyContent: "space-between",
     alignItems: "center",
-    backgroundColor: "#FFFFFF",
+    backgroundColor: "#F8F7F2",
     borderRadius: 12,
     padding: 12,
     marginBottom: 10,
   },
   aboutName: {
-    color: "#15584F",
+    color: "#303A34",
     fontSize: 28,
     fontWeight: "900",
     textAlign: "right",

@@ -68,7 +68,7 @@ function MainTabs() {
   const bottomPadding = Platform.OS === "web" ? 12 : Math.max(bottom, 8);
   return (
     <Tabs.Navigator screenOptions={{
-      tabBarActiveTintColor: colors.tint,
+      tabBarActiveTintColor: "#303A34",
       headerShown: false,
       tabBarButton: props => <HapticTab {...props} />,
       tabBarStyle: { paddingTop: 8, paddingBottom: bottomPadding, height: 56 + bottomPadding, backgroundColor: colors.background, borderTopColor: colors.border, borderTopWidth: 0.5, elevation: 8, shadowColor: "#164E46", shadowOpacity: 0.08, shadowRadius: 12 },

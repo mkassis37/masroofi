@@ -61,6 +61,9 @@ export default function ReportsScreen() {
   const income = totalsByCurrency(visible, "debit");
   const expense = totalsByCurrency(visible, "credit");
   const transfers = totalsByCurrency(visible, "transfer");
+  const lifetimeIncome = totalsByCurrency(entries, "debit");
+  const lifetimeExpense = totalsByCurrency(entries, "credit");
+  const lifetimeCurrencyCodes = Array.from(new Set([...Object.keys(lifetimeIncome), ...Object.keys(lifetimeExpense)]));
   const currencyCodes = Array.from(
     new Set([
       ...Object.keys(income),
@@ -131,6 +134,26 @@ export default function ReportsScreen() {
       >
         <Text style={styles.eyebrow}>{t("صورة أوضح لأموالك")}</Text>
         <Text style={styles.title}>{t("التقارير")}</Text>
+        <View style={styles.lifetimeCard}>
+          <Text style={styles.lifetimeTitle}>{t("إجمالي الدخل والمصروفات", "Income and expenses totals")}</Text>
+          {lifetimeCurrencyCodes.length === 0 ? (
+            <Text style={styles.lifetimeEmpty}>{t("لا توجد عمليات بعد.", "No transactions yet.")}</Text>
+          ) : lifetimeCurrencyCodes.map((code) => (
+            <View key={code} style={styles.lifetimeCurrency}>
+              <Text style={styles.lifetimeCode}>{code}</Text>
+              <View style={styles.lifetimeMetrics}>
+                <View style={styles.lifetimeMetric}>
+                  <Text style={styles.lifetimeLabel}>{t("إجمالي الدخل", "Total income")}</Text>
+                  <Text numberOfLines={1} adjustsFontSizeToFit style={styles.lifetimeValue}>{money(lifetimeIncome[code] ?? 0, code)}</Text>
+                </View>
+                <View style={styles.lifetimeMetric}>
+                  <Text style={styles.lifetimeLabel}>{t("إجمالي المصروفات", "Total expenses")}</Text>
+                  <Text numberOfLines={1} adjustsFontSizeToFit style={styles.lifetimeValue}>{money(lifetimeExpense[code] ?? 0, code)}</Text>
+                </View>
+              </View>
+            </View>
+          ))}
+        </View>
         <View style={styles.periods}>
           <Pressable
             onPress={() => setPeriod("month")}
@@ -227,7 +250,7 @@ export default function ReportsScreen() {
               <View style={styles.summaryItem}>
                 <Text style={styles.label}>{t("الدخل / مدين")}</Text>
                 {Object.entries(income).map(([code, value]) => (
-                  <Text key={code} style={[styles.value, { color: "#0F9B8E" }]}>
+                  <Text key={code} style={[styles.value, { color: "#303A34" }]}>
                     {money(value, code)} · {code}
                   </Text>
                 ))}
@@ -245,7 +268,7 @@ export default function ReportsScreen() {
               <View style={styles.summaryItem}>
                 <Text style={styles.label}>{t("التحويلات")}</Text>
                 {Object.entries(transfers).map(([code, value]) => (
-                  <Text key={code} style={[styles.value, { color: "#15584F" }]}>
+                  <Text key={code} style={[styles.value, { color: "#303A34" }]}>
                     {money(value, code)} · {code}
                   </Text>
                 ))}
@@ -267,7 +290,7 @@ export default function ReportsScreen() {
                     styles.fill,
                     {
                       width: `${totalFor(expense) ? Math.min(100, (totalFor(cashExpense) / totalFor(expense)) * 100) : 0}%`,
-                      backgroundColor: "#0F9B8E",
+                      backgroundColor: "#E4EEE8",
                     },
                   ]}
                 />
@@ -286,7 +309,7 @@ export default function ReportsScreen() {
                     styles.fill,
                     {
                       width: `${totalFor(expense) ? Math.min(100, (totalFor(bankExpense) / totalFor(expense)) * 100) : 0}%`,
-                      backgroundColor: "#15584F",
+                      backgroundColor: "#E4EEE8",
                     },
                   ]}
                 />
@@ -345,7 +368,7 @@ export default function ReportsScreen() {
 }
 const styles = StyleSheet.create({
   eyebrow: {
-    color: "#0F9B8E",
+    color: "#303A34",
     fontSize: 14,
     fontWeight: "700",
     textAlign: "right",
@@ -358,6 +381,22 @@ const styles = StyleSheet.create({
     marginTop: 4,
     marginBottom: 18,
   },
+  lifetimeCard: {
+    backgroundColor: "#F8F7F2",
+    borderRadius: 18,
+    borderWidth: 1,
+    borderColor: "#E8E0D2",
+    padding: 15,
+    marginBottom: 14,
+  },
+  lifetimeTitle: { color: "#252B27", fontSize: 15, fontWeight: "800", textAlign: "right", marginBottom: 8 },
+  lifetimeEmpty: { color: "#68756F", fontSize: 12, textAlign: "right", paddingVertical: 8 },
+  lifetimeCurrency: { borderTopWidth: 1, borderTopColor: "#EEE9DF", paddingTop: 9, marginTop: 4 },
+  lifetimeCode: { color: "#59635D", fontSize: 11, fontWeight: "800", textAlign: "right", marginBottom: 6 },
+  lifetimeMetrics: { flexDirection: "row-reverse", gap: 8 },
+  lifetimeMetric: { flex: 1, backgroundColor: "#F6F3EB", borderRadius: 11, padding: 9, alignItems: "flex-end" },
+  lifetimeLabel: { color: "#68756F", fontSize: 10, textAlign: "right" },
+  lifetimeValue: { color: "#252B27", fontSize: 13, fontWeight: "800", marginTop: 4, maxWidth: "100%" },
   periods: {
     flexDirection: "row-reverse",
     backgroundColor: "#F2EFE7",
@@ -367,25 +406,25 @@ const styles = StyleSheet.create({
   },
   period: { flex: 1, padding: 10, alignItems: "center", borderRadius: 10 },
   dateRange: {
-    backgroundColor: "#FFFFFF",
+    backgroundColor: "#F8F7F2",
     borderRadius: 16,
     padding: 12,
     marginBottom: 10,
   },
-  active: { backgroundColor: "#FFFFFF" },
+  active: { backgroundColor: "#E4EEE8" },
   periodText: { color: "#68756F", fontWeight: "700" },
-  activeText: { color: "#15584F" },
+  activeText: { color: "#303A34" },
   pdfButton: {
-    backgroundColor: "#15584F",
+    backgroundColor: "#E4EEE8",
     borderRadius: 13,
     padding: 13,
     alignItems: "center",
     marginBottom: 15,
   },
-  pdfButtonText: { color: "#FFFFFF", fontWeight: "800", fontSize: 13 },
+  pdfButtonText: { color: "#252B27", fontWeight: "800", fontSize: 13 },
   summary: {
     flexDirection: "row-reverse",
-    backgroundColor: "#FFFFFF",
+    backgroundColor: "#F8F7F2",
     borderRadius: 18,
     padding: 18,
     alignItems: "flex-start",
@@ -407,7 +446,7 @@ const styles = StyleSheet.create({
     marginTop: 25,
     marginBottom: 10,
   },
-  card: { backgroundColor: "#FFFFFF", borderRadius: 18, padding: 18 },
+  card: { backgroundColor: "#F8F7F2", borderRadius: 18, padding: 18 },
   line: {
     flexDirection: "row-reverse",
     justifyContent: "space-between",
@@ -430,16 +469,16 @@ const styles = StyleSheet.create({
     alignItems: "flex-end",
     marginTop: 14,
   },
-  insightTitle: { color: "#0F6E66", fontSize: 13, fontWeight: "700" },
+  insightTitle: { color: "#303A34", fontSize: 13, fontWeight: "700" },
   insightValue: {
-    color: "#0F6E66",
+    color: "#303A34",
     fontSize: 20,
     fontWeight: "800",
     marginVertical: 4,
   },
-  insightText: { color: "#347D76", fontSize: 11, textAlign: "right" },
+  insightText: { color: "#5D665F", fontSize: 11, textAlign: "right" },
   categoryCard: {
-    backgroundColor: "#FFFFFF",
+    backgroundColor: "#F8F7F2",
     borderRadius: 18,
     padding: 18,
     marginTop: 14,
@@ -473,7 +512,7 @@ const styles = StyleSheet.create({
   },
   categoryFill: { height: "100%", borderRadius: 8 },
   noData: {
-    backgroundColor: "#FFFFFF",
+    backgroundColor: "#F8F7F2",
     borderRadius: 18,
     padding: 24,
     marginTop: 15,

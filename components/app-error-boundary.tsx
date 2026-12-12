@@ -71,7 +71,7 @@ const styles = StyleSheet.create({
     backgroundColor: "#F6F8FB",
   },
   title: {
-    color: "#17324D",
+    color: "#303A34",
     fontSize: 23,
     fontWeight: "800",
     textAlign: "center",
@@ -86,12 +86,12 @@ const styles = StyleSheet.create({
   },
   button: {
     borderRadius: 12,
-    backgroundColor: "#0F9B8E",
+    backgroundColor: "#E4EEE8",
     paddingVertical: 13,
     paddingHorizontal: 24,
   },
   buttonText: {
-    color: "#FFFFFF",
+    color: "#252B27",
     fontSize: 16,
     fontWeight: "700",
   },

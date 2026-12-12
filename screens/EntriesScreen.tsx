@@ -270,7 +270,7 @@ function EditEntryModal({
                         <Text
                           style={[
                             styles.categoryText,
-                            category === item.id && { color: "#FFF" },
+                            category === item.id && { color: "#252B27" },
                           ]}
                         >
                           {item.name}
@@ -288,6 +288,60 @@ function EditEntryModal({
         </KeyboardAvoidingView>
       </View>
     </Modal>
+  );
+}
+
+function LedgerDropdown({
+  label,
+  selected,
+  options,
+  open,
+  onOpen,
+  onClose,
+  onSelect,
+}: {
+  label: string;
+  selected: string;
+  options: { value: string; label: string }[];
+  open: boolean;
+  onOpen: () => void;
+  onClose: () => void;
+  onSelect: (value: string) => void;
+}) {
+  return (
+    <>
+      <Pressable
+        accessibilityRole="button"
+        accessibilityLabel={`${label}: ${selected}`}
+        onPress={onOpen}
+        style={styles.dropdownField}
+      >
+        <View style={styles.dropdownCopy}>
+          <Text style={styles.dropdownLabel}>{label}</Text>
+          <Text numberOfLines={1} style={styles.dropdownValue}>{selected}</Text>
+        </View>
+        <Text style={styles.dropdownChevron}>⌄</Text>
+      </Pressable>
+      <Modal visible={open} transparent animationType="fade" onRequestClose={onClose}>
+        <View style={styles.dropdownBackdrop}>
+          <Pressable accessibilityLabel={label} onPress={onClose} style={StyleSheet.absoluteFill} />
+          <View style={styles.dropdownMenu}>
+            <Text style={styles.dropdownMenuTitle}>{label}</Text>
+            <ScrollView style={{ maxHeight: 360 }}>
+              {options.map((option) => (
+                <Pressable
+                  key={option.value}
+                  onPress={() => { onSelect(option.value); onClose(); }}
+                  style={[styles.dropdownOption, option.label === selected && styles.dropdownOptionSelected]}
+                >
+                  <Text style={styles.dropdownOptionText}>{option.label}</Text>
+                </Pressable>
+              ))}
+            </ScrollView>
+          </View>
+        </View>
+      </Modal>
+    </>
   );
 }
 
@@ -309,6 +363,7 @@ export default function EntriesScreen() {
     "all",
   );
   const [bankFilter, setBankFilter] = useState("all");
+  const [openFilter, setOpenFilter] = useState<"type" | "account" | "bank" | null>(null);
   const [selectedIds, setSelectedIds] = useState<string[]>([]);
   const [editing, setEditing] = useState<FinancialEntry | null>(null);
   const filtered = useMemo(
@@ -411,90 +466,49 @@ export default function EntriesScreen() {
                       <Text style={styles.clearText}>{t("مسح")}</Text>
                     </Pressable>
                   </View>
-                  <View style={styles.filters}>
-                    {(
-                      [
-                        ["all", t("الكل", "All")],
-                        ["debit", t("مدين", "Debit")],
-                        ["credit", t("دائن", "Credit")],
-                        ["transfer", t("تحويل", "Transfer")],
-                      ] as const
-                    ).map(([value, label]) => (
-                      <Pressable
-                        key={value}
-                        onPress={() => setFilter(value)}
-                        style={[styles.filter, filter === value && styles.filterActive]}
-                      >
-                        <Text
-                          style={[
-                            styles.filterText,
-                            filter === value && styles.filterTextActive,
-                          ]}
-                        >
-                          {label}
-                        </Text>
-                      </Pressable>
-                    ))}
-                  </View>
-                  <View style={styles.filters}>
-                    {(
-                      [
-                        ["all", t("كل الحسابات", "All accounts")],
-                        ["cash", t("نقدي", "Cash")],
-                        ["bank", t("بنك", "Bank")],
-                      ] as const
-                    ).map(([value, label]) => (
-                      <Pressable
-                        key={value}
-                        onPress={() => setAccountFilter(value)}
-                        style={[
-                          styles.filter,
-                          accountFilter === value && styles.filterActive,
-                        ]}
-                      >
-                        <Text
-                          style={[
-                            styles.filterText,
-                            accountFilter === value && styles.filterTextActive,
-                          ]}
-                        >
-                          {label}
-                        </Text>
-                      </Pressable>
-                    ))}
-                  </View>
-                  <View style={styles.bankFilterRow}>
-                    <Text style={styles.sortLabel}>{t("البنك", "Bank")}</Text>
-                    <ScrollView
-                      horizontal
-                      showsHorizontalScrollIndicator={false}
-                      contentContainerStyle={styles.bankChoices}
-                    >
-                      {[
-                        ["all", t("كل البنوك", "All banks")],
-                        ...accounts
-                          .filter((item) => item.kind === "bank")
-                          .map((item) => [item.id, item.name] as const),
-                      ].map(([value, label]) => (
-                        <Pressable
-                          key={value}
-                          onPress={() => setBankFilter(value)}
-                          style={[
-                            styles.bankChoice,
-                            bankFilter === value && styles.filterActive,
-                          ]}
-                        >
-                          <Text
-                            style={[
-                              styles.filterText,
-                              bankFilter === value && styles.filterTextActive,
-                            ]}
-                          >
-                            {label}
-                          </Text>
-                        </Pressable>
-                      ))}
-                    </ScrollView>
+                  <View style={styles.dropdownStack}>
+                    <LedgerDropdown
+                      label={t("نوع العملية", "Transaction type")}
+                      selected={filter === "all" ? t("الكل", "All") : filter === "debit" ? t("مدين", "Debit") : filter === "credit" ? t("دائن", "Credit") : t("تحويل", "Transfer")}
+                      options={[
+                        { value: "all", label: t("الكل", "All") },
+                        { value: "debit", label: t("مدين", "Debit") },
+                        { value: "credit", label: t("دائن", "Credit") },
+                        { value: "transfer", label: t("تحويل", "Transfer") },
+                      ]}
+                      open={openFilter === "type"}
+                      onOpen={() => setOpenFilter("type")}
+                      onClose={() => setOpenFilter(null)}
+                      onSelect={(value) => setFilter(value as "all" | EntryType)}
+                    />
+                    <LedgerDropdown
+                      label={t("الحساب", "Account")}
+                      selected={accountFilter === "all" ? t("كل الحسابات", "All accounts") : accountFilter === "cash" ? t("نقدي", "Cash") : t("بنك", "Bank")}
+                      options={[
+                        { value: "all", label: t("كل الحسابات", "All accounts") },
+                        { value: "cash", label: t("نقدي", "Cash") },
+                        { value: "bank", label: t("بنك", "Bank") },
+                      ]}
+                      open={openFilter === "account"}
+                      onOpen={() => setOpenFilter("account")}
+                      onClose={() => setOpenFilter(null)}
+                      onSelect={(value) => {
+                        setAccountFilter(value as "all" | "cash" | "bank");
+                        if (value !== "bank") setBankFilter("all");
+                      }}
+                    />
+                    <LedgerDropdown
+                      label={t("البنك", "Bank")}
+                      selected={bankFilter === "all" ? t("كل البنوك", "All banks") : accounts.find((item) => item.id === bankFilter)?.name ?? t("كل البنوك", "All banks")}
+                      options={[
+                        { value: "all", label: t("كل البنوك", "All banks") },
+                        ...accounts.filter((item) => item.kind === "bank").map((item) => ({ value: item.id, label: item.name })),
+                      ]}
+                      open={openFilter === "bank"}
+                      onOpen={() => setOpenFilter("bank")}
+                      onClose={() => setOpenFilter(null)}
+                      onSelect={setBankFilter}
+                    />
                   </View>
                   <View style={styles.sortRow}>
                     <Text style={styles.sortLabel}>{t("ترتيب التاريخ", "Date order")}</Text>
@@ -576,7 +590,7 @@ export default function EntriesScreen() {
                     backgroundColor: item.type === "debit" ? "#E1F5F1" : item.type === "credit" ? "#FCE8E6" : "#F2EFE7",
                   }]}>
                     <Text style={[styles.badgeText, {
-                      color: item.type === "debit" ? "#0F9B8E" : item.type === "credit" ? "#D95D55" : "#15584F",
+                      color: item.type === "debit" ? "#3D4741" : item.type === "credit" ? "#A83232" : "#3D4741",
                     }]}>
                       {item.type === "debit" ? t("مدين", "Debit") : item.type === "credit" ? t("دائن", "Credit") : t("تحويل", "Transfer")}
                     </Text>
@@ -594,7 +608,7 @@ export default function EntriesScreen() {
                 </Pressable>
               </View>
               <View style={styles.entryDetails}>
-                <Text style={[styles.amount, { color: item.type === "debit" ? "#0F9B8E" : "#D95D55" }]}>
+                <Text style={[styles.amount, { color: item.type === "debit" ? "#3D4741" : "#A83232" }]}>
                   {item.type === "debit" ? "+" : item.type === "credit" ? "-" : ""}
                   {formatMoney(item.amount, entryCurrency.symbol, language, numberStyle)}
                 </Text>
@@ -629,7 +643,7 @@ const styles = StyleSheet.create({
   listContent: { paddingBottom: 28 },
   header: { marginBottom: 14 },
   eyebrow: {
-    color: "#0F9B8E",
+    color: "#48534D",
     fontSize: 14,
     fontWeight: "700",
     textAlign: "right",
@@ -644,14 +658,37 @@ const styles = StyleSheet.create({
   searchWrap: {
     flexDirection: "row-reverse",
     alignItems: "center",
-    backgroundColor: "#FFFFFF",
+    backgroundColor: "#F8F7F2",
     borderRadius: 14,
     borderWidth: 1,
     borderColor: "#E8E0D2",
   },
   search: { flex: 1, padding: 13, textAlign: "right", color: "#17212B" },
   clear: { paddingHorizontal: 12 },
-  clearText: { color: "#0F9B8E", fontWeight: "800", fontSize: 12 },
+  clearText: { color: "#36413B", fontWeight: "800", fontSize: 12 },
+  dropdownStack: { gap: 8, marginVertical: 12 },
+  dropdownField: {
+    minHeight: 62,
+    flexDirection: "row-reverse",
+    alignItems: "center",
+    justifyContent: "space-between",
+    backgroundColor: "#F6F3EB",
+    borderWidth: 1,
+    borderColor: "#E7DFD1",
+    borderRadius: 13,
+    paddingHorizontal: 14,
+    paddingVertical: 8,
+  },
+  dropdownCopy: { flex: 1, alignItems: "flex-end", gap: 2 },
+  dropdownLabel: { color: "#737B74", fontSize: 10, fontWeight: "600" },
+  dropdownValue: { color: "#252B27", fontSize: 14, fontWeight: "700", textAlign: "right" },
+  dropdownChevron: { color: "#58645D", width: 24, fontSize: 24, textAlign: "left" },
+  dropdownBackdrop: { flex: 1, justifyContent: "center", padding: 24, backgroundColor: "rgba(28, 34, 30, 0.24)" },
+  dropdownMenu: { maxHeight: 420, backgroundColor: "#FBF8F1", borderRadius: 18, padding: 16, borderWidth: 1, borderColor: "#E7DFD1", elevation: 8 },
+  dropdownMenuTitle: { color: "#252B27", textAlign: "right", fontSize: 16, fontWeight: "800", marginBottom: 10 },
+  dropdownOption: { minHeight: 48, justifyContent: "center", alignItems: "flex-end", paddingHorizontal: 12, borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: "#E7DFD1" },
+  dropdownOptionSelected: { backgroundColor: "#F0EBDD", borderRadius: 9 },
+  dropdownOptionText: { color: "#252B27", fontSize: 14, fontWeight: "600" },
   filters: { flexDirection: "row-reverse", gap: 7, marginVertical: 12 },
   filter: {
     flex: 1,
@@ -660,9 +697,9 @@ const styles = StyleSheet.create({
     paddingVertical: 9,
     alignItems: "center",
   },
-  filterActive: { backgroundColor: "#15584F" },
+  filterActive: { backgroundColor: "#E7E0D2" },
   filterText: { color: "#68756F", fontSize: 12, fontWeight: "700" },
-  filterTextActive: { color: "#FFFFFF" },
+  filterTextActive: { color: "#252B27" },
   bankFilterRow: { marginBottom: 10 },
   bankChoices: { flexDirection: "row-reverse", gap: 7, paddingVertical: 7 },
   bankChoice: {
@@ -684,21 +721,21 @@ const styles = StyleSheet.create({
     paddingHorizontal: 12,
     paddingVertical: 9,
   },
-  sortButtonText: { color: "#15584F", fontSize: 12, fontWeight: "800" },
+  sortButtonText: { color: "#303A34", fontSize: 12, fontWeight: "800" },
   actionsRow: { flexDirection: "row-reverse", gap: 8 },
   action: {
     flex: 1,
     borderWidth: 1,
-    borderColor: "#0F9B8E",
+    borderColor: "#303A34",
     borderRadius: 12,
     padding: 11,
     alignItems: "center",
   },
-  actionText: { color: "#0F9B8E", fontWeight: "800", fontSize: 12 },
+  actionText: { color: "#303A34", fontWeight: "800", fontSize: 12 },
   actionDisabled: { borderColor: "#E8E0D2" },
   actionDisabledText: { color: "#98A2B3" },
   row: {
-    backgroundColor: "#FFFFFF", borderRadius: 18, padding: 15,
+    backgroundColor: "#F8F7F2", borderRadius: 18, padding: 15,
     marginTop: 10, marginHorizontal: 1, gap: 12,
     borderWidth: 1, borderColor: "#EEF1F5",
   },
@@ -707,7 +744,7 @@ const styles = StyleSheet.create({
   entryDetails: { flexDirection: "row-reverse", alignItems: "center", justifyContent: "space-between", flexWrap: "wrap", gap: 8, paddingTop: 2 },
   entryFooter: { flexDirection: "row-reverse", justifyContent: "flex-start", gap: 9, borderTopWidth: 1, borderTopColor: "#F0F2F5", paddingTop: 9 },
   entryAction: { minWidth: 68, alignItems: "center", paddingVertical: 9, paddingHorizontal: 14, borderRadius: 10, backgroundColor: "#DCEEFF", borderWidth: 1, borderColor: "#B9D9F7" },
-  rowSelected: { borderWidth: 1, borderColor: "#0F9B8E" },
+  rowSelected: { borderWidth: 1, borderColor: "#303A34" },
   checkbox: {
     width: 23,
     height: 23,
@@ -717,8 +754,8 @@ const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "center",
   },
-  checkboxSelected: { backgroundColor: "#0F9B8E", borderColor: "#0F9B8E" },
-  checkmark: { color: "#FFFFFF", fontWeight: "900" },
+  checkboxSelected: { backgroundColor: "#E4EEE8", borderColor: "#303A34" },
+  checkmark: { color: "#25302A", fontWeight: "900" },
   badge: { borderRadius: 9, paddingHorizontal: 7, paddingVertical: 6 },
   badgeText: { fontSize: 10, fontWeight: "800" },
   note: {
@@ -731,10 +768,10 @@ const styles = StyleSheet.create({
   },
   meta: { color: "#68756F", textAlign: "right", fontSize: 12, lineHeight: 19, flexShrink: 1 },
   amount: { fontSize: 17, fontWeight: "900", textAlign: "right" },
-  edit: { color: "#174E83", fontSize: 13, fontWeight: "900" },
+  edit: { color: "#303A34", fontSize: 13, fontWeight: "900" },
   delete: { color: "#A83232", fontSize: 13, fontWeight: "900" },
   empty: {
-    backgroundColor: "#FFFFFF",
+    backgroundColor: "#F8F7F2",
     borderRadius: 18,
     padding: 28,
     alignItems: "center",
@@ -762,7 +799,7 @@ const styles = StyleSheet.create({
     marginBottom: 16,
   },
   modalTitle: { color: "#17212B", fontSize: 21, fontWeight: "800" },
-  close: { color: "#0F9B8E", fontWeight: "700" },
+  close: { color: "#303A34", fontWeight: "700" },
   label: {
     color: "#68756F",
     fontSize: 12,
@@ -779,11 +816,11 @@ const styles = StyleSheet.create({
     padding: 11,
     alignItems: "center",
   },
-  typeChoiceActive: { backgroundColor: "#15584F" },
+  typeChoiceActive: { backgroundColor: "#E7E0D2" },
   typeText: { color: "#68756F", fontSize: 12, fontWeight: "700" },
-  typeTextActive: { color: "#FFFFFF" },
+  typeTextActive: { color: "#252B27" },
   input: {
-    backgroundColor: "#FFFFFF",
+    backgroundColor: "#F8F7F2",
     borderColor: "#E8E0D2",
     borderWidth: 1,
     borderRadius: 12,
@@ -798,9 +835,9 @@ const styles = StyleSheet.create({
     paddingHorizontal: 12,
     paddingVertical: 9,
   },
-  accountActive: { backgroundColor: "#15584F" },
+  accountActive: { backgroundColor: "#E7E0D2" },
   accountText: { color: "#68756F", fontSize: 12, fontWeight: "700" },
-  accountTextActive: { color: "#FFFFFF" },
+  accountTextActive: { color: "#252B27" },
   categoryWrap: {
     flexDirection: "row-reverse",
     flexWrap: "wrap",
@@ -815,10 +852,12 @@ const styles = StyleSheet.create({
   },
   categoryText: { color: "#68756F", fontSize: 12, fontWeight: "700" },
   primary: {
-    backgroundColor: "#15584F",
+    backgroundColor: "#E6F0EC",
+    borderWidth: 1,
+    borderColor: "#CADDD3",
     borderRadius: 13,
     padding: 14,
     alignItems: "center",
   },
-  primaryText: { color: "#FFFFFF", fontWeight: "800" },
+  primaryText: { color: "#28352E", fontWeight: "800" },
 });

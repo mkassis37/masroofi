@@ -106,15 +106,15 @@ export function AppLock({ children }: { children: ReactNode }) {
   }, [enabled, requestAuthentication]);
 
   if (!ready) {
-    return <View style={{ flex: 1, alignItems: "center", justifyContent: "center", backgroundColor: "#F6F8FB" }}><ActivityIndicator color="#0F9B8E" /></View>;
+    return <View style={{ flex: 1, alignItems: "center", justifyContent: "center", backgroundColor: "#F6F8FB" }}><ActivityIndicator color="#303A34" /></View>;
   }
   if (!locked) return <>{children}</>;
   return (
     <View style={{ flex: 1, alignItems: "center", justifyContent: "center", padding: 24, backgroundColor: "#F6F8FB" }}>
-      <Text style={{ color: "#17365D", fontSize: 22, fontWeight: "800", marginBottom: 8 }}>مصروفي مقفل</Text>
+      <Text style={{ color: "#303A34", fontSize: 22, fontWeight: "800", marginBottom: 8 }}>مصروفي مقفل</Text>
       <Text style={{ color: "#667085", textAlign: "center", marginBottom: 20 }}>أكّد هويتك بالبصمة أو بقفل الشاشة لفتح التطبيق.</Text>
-      <Pressable onPress={() => void requestAuthentication()} style={{ backgroundColor: "#0F9B8E", paddingVertical: 12, paddingHorizontal: 22, borderRadius: 12 }}>
-        <Text style={{ color: "#FFFFFF", fontWeight: "800" }}>فتح التطبيق</Text>
+      <Pressable onPress={() => void requestAuthentication()} style={{ backgroundColor: "#E4EEE8", paddingVertical: 12, paddingHorizontal: 22, borderRadius: 12 }}>
+        <Text style={{ color: "#252B27", fontWeight: "800" }}>فتح التطبيق</Text>
       </Pressable>
     </View>
   );
