@@ -142,9 +142,7 @@ jobs:
           profile: pixel_7_pro
           emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none
           script: |
-            SHA_PREFIX="${GITHUB_SHA:0:7}"
-            ANDROID_TEST_PACKAGE="com.app.myfinancetracker.preview${SHA_PREFIX}" \
-              bash scripts/smoke-test-android-16kb.sh dist-apk/masroofi.apk artifacts/android-16kb-emulator-smoke.log
+            ANDROID_TEST_PACKAGE="com.app.myfinancetracker.preview$(printf '%s' "$GITHUB_SHA" | cut -c1-7)" bash scripts/smoke-test-android-16kb.sh dist-apk/masroofi.apk artifacts/android-16kb-emulator-smoke.log
 
       - name: Upload one phone APK and 16 KB reports
         if: always()
