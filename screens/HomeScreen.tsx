@@ -93,22 +93,26 @@ export default function HomeScreen() {
       {showBackupReminder && <View style={styles.backupReminder}><Text style={styles.backupReminderTitle}>{t("تذكير النسخة الاحتياطية")}</Text><Text style={styles.backupReminderText}>{t("احفظ نسخة يدوية من سجلاتك حتى لا تضيع بياناتك.")}</Text><View style={styles.reminderActions}><Pressable onPress={handleBackup} style={styles.reminderPrimary}><Text style={styles.reminderPrimaryText}>{t("إنشاء نسخة الآن")}</Text></Pressable><Pressable onPress={snoozeBackupReminder} style={styles.reminderSecondary}><Text style={styles.reminderSecondaryText}>{t("تذكيري لاحقًا")}</Text></Pressable></View></View>}
       <View style={styles.totalCard}><Text style={styles.totalCaption}>{t("الرصيد الإجمالي")}</Text><Text style={styles.totalValue}>{money(totalBalance)}</Text><Text style={styles.totalHint}>{t("النقد + البنك")}</Text></View>
       <View style={styles.balanceRow}><View style={[styles.smallCard, { borderTopColor: "#303A34" }]}><Text style={styles.smallLabel}>{t("النقد المتوفر")}</Text><Text style={styles.smallValue}>{money(cashBalance)}</Text></View><Pressable accessibilityRole="button" accessibilityLabel={t("عرض أرصدة البنوك", "Show bank balances")} onPress={() => setShowBankBalances((current) => !current)} style={[styles.smallCard, { borderTopColor: "#303A34" }]}><View style={styles.bankCardHeader}><Text style={styles.smallLabel}>{t("في البنك")}</Text><Text style={styles.bankChevron}>{showBankBalances ? "⌃" : "⌄"}</Text></View><Text style={styles.smallValue}>{money(bankBalance)}</Text></Pressable></View>{showBankBalances && <View style={styles.bankBalancesDropdown}><Text style={styles.bankDropdownTitle}>{t("أرصدة البنوك", "Bank balances")}</Text>{bankAccounts.map((account) => <View key={account.id} style={styles.bankBalanceRow}><Text style={styles.bankBalanceName}>{account.name}</Text><Text style={styles.bankBalanceValue}>{money(accountBalances[account.id] ?? 0)}</Text></View>)}</View>}<View style={styles.currencySummary}><Text style={styles.currencySummaryTitle}>{t("أرصدة العملات")}</Text>{Object.entries(currencyTotals).filter(([, value]) => value !== 0).map(([code, value]) => <View key={code} style={styles.currencyBalance}><Text style={styles.currencyCode}>{code}</Text><Text style={styles.currencyBalanceValue}>{formatMoney(value, findCurrency(code).symbol, language, numberStyle)}</Text></View>)}</View>
-      <ActionCard
-        title={t("إضافة حركة مالية", "Add financial transaction")}
-        subtitle={t("مدين أو دائن · نقدي أو بنكي", "Debit or credit · cash or bank")}
-        icon="plus"
-        tone="primary"
-        onPress={() => setShowAdd(true)}
-        style={{ marginBottom: 8 }}
-      />
-      <ActionCard
-        title={t("تحويل بين الحسابات", "Transfer between accounts")}
-        subtitle={t("اختر المصدر والوجهة وتابع الرصيد المتبقي", "Choose the source and destination")}
-        icon="arrow.left.arrow.right"
-        tone="neutral"
-        onPress={() => setShowTransfer(true)}
-        style={{ marginBottom: 12 }}
-      />
+      <View style={{ flexDirection: language === "en" ? "row" : "row-reverse", justifyContent: "space-between", gap: 10, marginBottom: 12 }}>
+        <ActionCard
+          variant="tile"
+          title={t("إضافة حركة مالية", "Add financial transaction")}
+          subtitle={t("مدين أو دائن · نقدي أو بنكي", "Debit or credit · cash or bank")}
+          icon="plus"
+          tone="primary"
+          onPress={() => setShowAdd(true)}
+          style={{ width: "48%", minHeight: 150 }}
+        />
+        <ActionCard
+          variant="tile"
+          title={t("تحويل بين الحسابات", "Transfer between accounts")}
+          subtitle={t("اختر المصدر والوجهة وتابع الرصيد المتبقي", "Choose the source and destination")}
+          icon="arrow.left.arrow.right"
+          tone="neutral"
+          onPress={() => setShowTransfer(true)}
+          style={{ width: "48%", minHeight: 150 }}
+        />
+      </View>
       <View style={styles.sectionHeader}><Text style={styles.sectionTitle}>{t("آخر العمليات")}</Text><Text style={styles.count}>{entries.length} {t("عملية")}</Text></View>
       {entries.length === 0 ? <View style={styles.empty}><Text style={styles.emptyIcon}>دفتر</Text><Text style={styles.emptyTitle}>{t("لا توجد عمليات بعد")}</Text><Text style={styles.emptyText}>{t("ابدأ بتسجيل أول دخل أو مصروف لتظهر الأرصدة هنا.")}</Text></View> : entries.slice(0, 5).map((entry) => <View key={entry.id} style={styles.transaction}><View style={{ width: 9, height: 9, borderRadius: 5, backgroundColor: entry.type === "debit" ? palette.primary : palette.danger }} /><View style={styles.transactionInfo}><Text style={styles.transactionNote}>{entry.note}</Text><Text style={styles.transactionMeta}>{formatDate(entry.date, language, numberStyle)} · {accounts.find((account) => account.id === (entry.accountId ?? entry.account))?.name ?? (entry.account === "cash" ? "نقدي" : "بنكي")}</Text></View><Text style={[styles.transactionAmount, { color: entry.type === "debit" ? palette.dark : palette.danger }]}>{entry.type === "debit" ? "+" : "-"}{money(entry.amount)}</Text></View>)}
     </ScrollView><EntryModal visible={showAdd} onClose={() => setShowAdd(false)} /><TransferModal visible={showTransfer} onClose={() => setShowTransfer(false)} />

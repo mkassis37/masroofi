@@ -1,6 +1,7 @@
 import type { ReactNode } from "react";
 import { useCallback, useEffect, useRef, useState } from "react";
-import { ActivityIndicator, AppState, Platform, Pressable, Text, View } from "react-native";
+import { AppState, Platform, Pressable, Text, View } from "react-native";
+import { StartupSplash } from "@/components/startup-splash";
 import { nativeBridge } from "@/lib/native-bridge";
 import { useThemeContext } from "@/lib/theme-provider";
 
@@ -108,7 +109,7 @@ export function AppLock({ children }: { children: ReactNode }) {
   }, [enabled, requestAuthentication]);
 
   if (!ready) {
-    return <View style={{ flex: 1, alignItems: "center", justifyContent: "center", backgroundColor: palette.background }}><ActivityIndicator color={palette.primary} /></View>;
+    return <StartupSplash />;
   }
   if (!locked) return <>{children}</>;
   return (

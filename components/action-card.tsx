@@ -20,6 +20,7 @@ export function ActionCard({
   disabled = false,
   tone = "neutral",
   compact = false,
+  variant = "row",
   minHeight,
   fontScale = 1,
   style,
@@ -32,6 +33,7 @@ export function ActionCard({
   disabled?: boolean;
   tone?: ActionCardTone;
   compact?: boolean;
+  variant?: "row" | "tile";
   minHeight?: number;
   fontScale?: number;
   style?: StyleProp<ViewStyle>;
@@ -61,14 +63,15 @@ export function ActionCard({
       style={({ pressed }) => [
         {
           width: "100%",
-          minHeight: minHeight ?? (compact ? 52 : 64),
-          flexDirection: isEn ? "row" : "row-reverse",
+          minHeight: minHeight ?? (variant === "tile" ? 148 : compact ? 52 : 64),
+          flexDirection:
+            variant === "tile" ? "column" : isEn ? "row" : "row-reverse",
           alignItems: "center",
-          justifyContent: "flex-start",
-          gap: 10,
-          paddingHorizontal: 15,
+          justifyContent: variant === "tile" ? "center" : "flex-start",
+          gap: variant === "tile" ? 11 : 10,
+          paddingHorizontal: variant === "tile" ? 10 : 15,
           paddingVertical: compact ? 7 : 9,
-          borderRadius: 15,
+          borderRadius: variant === "tile" ? 21 : 15,
           borderWidth: 1.25,
           borderColor,
           backgroundColor,
@@ -90,34 +93,39 @@ export function ActionCard({
           justifyContent: "center",
         }}
       >
-        <IconSymbol name={icon} size={compact ? 21 : 23} color={palette.dark} />
+        <IconSymbol
+          name={icon}
+          size={variant === "tile" ? 38 : compact ? 21 : 23}
+          color={palette.dark}
+        />
       </View>
       <View
         style={{
-          flex: 1,
+          flex: variant === "tile" ? 0 : 1,
           minWidth: 0,
-          alignItems: isEn ? "flex-start" : "flex-end",
+          alignItems:
+            variant === "tile" ? "center" : isEn ? "flex-start" : "flex-end",
         }}
       >
         <Text
-          numberOfLines={1}
+          numberOfLines={variant === "tile" ? 2 : 1}
           style={{
             color: palette.text,
             fontSize: (compact ? 13 : 15) * fontScale,
             fontWeight: "800",
-            textAlign: isEn ? "left" : "right",
+            textAlign: variant === "tile" ? "center" : isEn ? "left" : "right",
           }}
         >
           {title}
         </Text>
         {subtitle ? (
           <Text
-            numberOfLines={1}
+            numberOfLines={variant === "tile" ? 2 : 1}
             style={{
               color: palette.muted,
               fontSize: (compact ? 10 : 11) * fontScale,
               marginTop: 3,
-              textAlign: isEn ? "left" : "right",
+              textAlign: variant === "tile" ? "center" : isEn ? "left" : "right",
             }}
           >
             {subtitle}

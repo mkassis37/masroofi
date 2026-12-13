@@ -1,7 +1,7 @@
 import "react-native-gesture-handler";
 import "./global.css";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { Image, Platform, StatusBar, View, useColorScheme } from "react-native";
+import { Platform, StatusBar, useColorScheme } from "react-native";
 import { NavigationContainer, type LinkingOptions } from "@react-navigation/native";
 import { createNativeStackNavigator } from "@react-navigation/native-stack";
 import { createBottomTabNavigator } from "@react-navigation/bottom-tabs";
@@ -14,6 +14,7 @@ import { AppPreferencesProvider, useAppPreferences } from "@/lib/app-preferences
 import { FinanceProvider, useFinance } from "@/lib/finance-context";
 import { ThemeProvider } from "@/lib/theme-provider";
 import { AppLock } from "@/components/app-lock";
+import { StartupSplash } from "@/components/startup-splash";
 import { CloudPreferencesSync } from "@/components/cloud-preferences-sync";
 import { UpdateChecker } from "@/components/update-checker";
 import { HapticTab } from "@/components/haptic-tab";
@@ -102,7 +103,7 @@ function LanguageTransition({ children }: { children: React.ReactNode }) {
 }
 
 function AppReadyGate({ children }: { children: React.ReactNode }) {
-  const { hydrated, language } = useAppPreferences();
+  const { hydrated } = useAppPreferences();
   const { loading } = useFinance();
   const [splashDurationElapsed, setSplashDurationElapsed] = useState(
     Platform.OS !== "android",
@@ -126,9 +127,7 @@ function AppReadyGate({ children }: { children: React.ReactNode }) {
     }
   }, [hydrated, loading, splashDurationElapsed]);
   if (!splashDurationElapsed || !hydrated || loading) {
-    return <View accessibilityLabel={language === "en" ? "Loading Masroofi" : "جارٍ تحميل مصروفي"} style={{ flex: 1, alignItems: "center", justifyContent: "center", backgroundColor: "#F5EBDD" }}>
-      <Image source={require("./assets/images/masroofi-welcome.webp")} resizeMode="contain" style={{ width: "100%", height: "100%" }} />
-    </View>;
+    return <StartupSplash />;
   }
   return <>{children}</>;
 }
