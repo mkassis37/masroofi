@@ -8,6 +8,7 @@ export function PdfActionButton({
   onPress,
   disabled = false,
   compact = false,
+  variant = "row",
   style,
 }: {
   label: string;
@@ -16,6 +17,7 @@ export function PdfActionButton({
   onPress: () => void;
   disabled?: boolean;
   compact?: boolean;
+  variant?: "row" | "tile";
   style?: StyleProp<ViewStyle>;
 }) {
   return (
@@ -28,6 +30,7 @@ export function PdfActionButton({
       onPress={onPress}
       tone="primary"
       compact={compact}
+      variant={variant}
       style={style}
     />
   );

@@ -1,9 +1,12 @@
 import { withAppPalette } from "@/lib/palette-styles";
 import { useEffect, useMemo, useState } from "react";
 import {
+  ActivityIndicator,
   Alert,
   KeyboardAvoidingView,
   Modal,
+  NativeEventEmitter,
+  NativeModules,
   Platform,
   Pressable,
   ScrollView,
@@ -29,6 +32,7 @@ import { nativeBridge } from "@/lib/native-bridge";
 import { APP_PALETTES, type PaletteId } from "@/lib/app-palettes";
 import { IconSymbol } from "@/components/ui/icon-symbol";
 import type { IconSymbolName } from "@/components/ui/icon-symbol";
+import { fetchLatestRelease, getAvailableUpdate, type AvailableUpdate } from "@/lib/github-releases";
 
 type Panel =
   | "accounts"
@@ -426,27 +430,147 @@ export default function SettingsScreen() {
                 </View>
               )}{" "}
               {panel === "about" && (
-                <View>
-                  <Text style={styles.aboutName}>مصروفي</Text>
-                  <Text style={styles.panelText}>
-                    {t(
-                      "دفتر مالي يومي لإدارة النقد والبنوك والمصروفات.",
-                      "A daily ledger for cash, banks and expenses.",
-                    )}
-                  </Text>
-                  <Text style={styles.history}>
-                    {t("رقم الإصدار: 2.0.2", "Version: 2.0.2")}
-                  </Text>
-                  <Text style={styles.history}>
-                    {t("المصمم: فريق مصروفي", "Designer: Masroofi Team")}
-                  </Text>
-                </View>
+                <AboutPanel t={t} />
               )}
             </ScrollView>
           </View>
         </KeyboardAvoidingView>
       </Modal>
     </ScreenContainer>
+  );
+}
+
+function AboutPanel({ t }: { t: (arabic: string, english: string) => string }) {
+  const { palette } = useThemeContext();
+  const [installedVersion, setInstalledVersion] = useState("");
+  const [availableUpdate, setAvailableUpdate] = useState<AvailableUpdate | null>(null);
+  const [status, setStatus] = useState<
+    "idle" | "checking" | "current" | "available" | "no-apk" | "downloading" | "permission" | "installer" | "error"
+  >("idle");
+  const [error, setError] = useState("");
+  const [downloadProgress, setDownloadProgress] = useState(0);
+
+  useEffect(() => {
+    if (Platform.OS !== "android") {
+      setInstalledVersion("2.0.2");
+      return;
+    }
+    let active = true;
+    void nativeBridge.getAppVersion().then((version) => {
+      if (active) setInstalledVersion(version);
+    }).catch(() => {
+      if (active) setInstalledVersion("—");
+    });
+    return () => { active = false; };
+  }, []);
+
+  useEffect(() => {
+    if (Platform.OS !== "android" || !NativeModules.MasroofiNative) return;
+    const emitter = new NativeEventEmitter(NativeModules.MasroofiNative);
+    const subscription = emitter.addListener(
+      "MasroofiUpdateDownloadProgress",
+      (event: { percent?: number }) => {
+        if (typeof event.percent === "number") setDownloadProgress(event.percent);
+      },
+    );
+    return () => subscription.remove();
+  }, []);
+
+  const checkForUpdates = async () => {
+    if (Platform.OS !== "android" || status === "checking") return;
+    setStatus("checking");
+    setError("");
+    setAvailableUpdate(null);
+    try {
+      const version = installedVersion || await nativeBridge.getAppVersion();
+      if (!installedVersion) setInstalledVersion(version);
+      const release = await fetchLatestRelease();
+      const update = getAvailableUpdate(release, version);
+      setAvailableUpdate(update);
+      setStatus(!update ? "current" : update.downloadUrl ? "available" : "no-apk");
+    } catch (checkError) {
+      setError(checkError instanceof Error ? checkError.message : String(checkError));
+      setStatus("error");
+    }
+  };
+
+  const installDownloadedUpdate = async () => {
+    try {
+      const result = await nativeBridge.installDownloadedUpdate();
+      setStatus(result === "permission_required" ? "permission" : "installer");
+    } catch (installError) {
+      setError(installError instanceof Error ? installError.message : String(installError));
+      setStatus("error");
+    }
+  };
+
+  const downloadUpdate = async () => {
+    if (!availableUpdate?.downloadUrl) return;
+    setStatus("downloading");
+    setDownloadProgress(0);
+    setError("");
+    try {
+      await nativeBridge.downloadUpdate(availableUpdate.downloadUrl, availableUpdate.sha256);
+      await installDownloadedUpdate();
+    } catch (downloadError) {
+      setError(downloadError instanceof Error ? downloadError.message : String(downloadError));
+      setStatus("error");
+    }
+  };
+
+  const statusText =
+    status === "checking" ? t("جارٍ التحقق من آخر إصدار…", "Checking for updates…")
+      : status === "current" ? t("أنت تستخدم أحدث إصدار متاح.", "You have the latest available version.")
+        : status === "available" ? t(`الإصدار ${availableUpdate?.version} متوفر.`, `Version ${availableUpdate?.version} is available.`)
+          : status === "no-apk" ? t(`الإصدار ${availableUpdate?.version} متوفر، لكن ملف APK غير مرفق به.`, `Version ${availableUpdate?.version} is available, but it has no APK attached.`)
+            : status === "downloading" ? t(`جارٍ تنزيل التحديث… ${downloadProgress}%`, `Downloading update… ${downloadProgress}%`)
+              : status === "permission" ? t("اسمح لمصروفي بتثبيت التطبيقات من إعدادات Android، ثم عُد واضغط متابعة التثبيت.", "Allow Masroofi to install apps in Android settings, then return and continue installation.")
+                : status === "installer" ? t("تم فتح مثبت Android. وافق على التثبيت لإكمال التحديث.", "Android's installer is open. Confirm installation to finish the update.")
+                  : status === "error" ? `${t("تعذر إكمال التحديث:", "Could not complete the update:")} ${error}`
+                    : t("اضغط للتحقق من وجود إصدار أحدث.", "Check whether a newer version is available.");
+
+  const primaryAction = status === "available"
+    ? { label: t("تنزيل وتثبيت التحديث", "Download and install update"), onPress: () => void downloadUpdate() }
+    : status === "permission"
+      ? { label: t("متابعة التثبيت", "Continue installation"), onPress: () => void installDownloadedUpdate() }
+      : { label: t("التحقق من التحديثات", "Check for updates"), onPress: () => void checkForUpdates() };
+
+  return (
+    <View>
+      <Text style={styles.aboutName}>{t("مصروفي", "Masroofi")}</Text>
+      <Text style={styles.panelText}>
+        {t(
+          "دفتر مالي يومي لإدارة النقد والبنوك والمصروفات.",
+          "A daily ledger for cash, banks and expenses.",
+        )}
+      </Text>
+      <View style={[styles.versionCard, { backgroundColor: palette.surface, borderColor: palette.border }]}>
+        <View style={{ flexDirection: "row-reverse", justifyContent: "space-between", alignItems: "center" }}>
+          <Text style={[styles.versionLabel, { color: palette.muted }]}>{t("الإصدار الحالي", "Current version")}</Text>
+          <Text style={[styles.versionValue, { color: palette.text }]}>{installedVersion || "…"}</Text>
+        </View>
+        <Text style={[styles.updateStatus, { color: status === "error" ? palette.danger : palette.muted }]}>{statusText}</Text>
+        {availableUpdate?.notes ? (
+          <Text style={[styles.updateNotes, { color: palette.muted }]}>{availableUpdate.notes}</Text>
+        ) : null}
+        <Pressable
+          disabled={status === "checking" || status === "downloading"}
+          onPress={primaryAction.onPress}
+          style={({ pressed }) => [styles.updateButton, { backgroundColor: palette.primarySoft, borderColor: palette.primary, opacity: pressed ? 0.78 : 1 }]}
+        >
+          {status === "checking" || status === "downloading" ? <ActivityIndicator color={palette.dark} /> : null}
+          <Text style={[styles.primaryText, { color: palette.text }]}>
+            {status === "checking" ? t("جارٍ التحقق…", "Checking…") : status === "downloading" ? t("جارٍ التنزيل…", "Downloading…") : primaryAction.label}
+          </Text>
+        </Pressable>
+        {Platform.OS === "android" && (status === "installer" || status === "permission") ? (
+          <Text style={[styles.installHint, { color: palette.muted }]}>
+            {t("قد يطلب Android تأكيد التثبيت أو السماح لمصروفي بالتثبيت من هذا المصدر.", "Android may ask you to confirm installation or allow Masroofi to install from this source.")}
+          </Text>
+        ) : null}
+      </View>
+      <Text style={styles.history}>{t("المصمم: فريق مصروفي", "Designer: Masroofi Team")}</Text>
+    </View>
   );
 }
 
@@ -475,7 +599,7 @@ function SettingTile({
       <View
         style={[
           styles.settingTileIconBox,
-          { borderColor: palette.dark, backgroundColor: palette.surface },
+          { borderColor: palette.dark, backgroundColor: palette.primarySoft },
         ]}
       >
         <IconSymbol name={icon} size={42} color={palette.dark} />
@@ -1085,4 +1209,26 @@ const styles = withAppPalette(StyleSheet.create({
     textAlign: "right",
     marginBottom: 10,
   },
+  versionCard: {
+    borderWidth: 1,
+    borderRadius: 16,
+    padding: 14,
+    marginTop: 8,
+  },
+  versionLabel: { fontSize: 13, fontWeight: "700" },
+  versionValue: { fontSize: 16, fontWeight: "900" },
+  updateStatus: { textAlign: "right", lineHeight: 20, marginTop: 11 },
+  updateNotes: { textAlign: "right", lineHeight: 20, marginTop: 8 },
+  updateButton: {
+    minHeight: 48,
+    borderWidth: 1,
+    borderRadius: 12,
+    paddingHorizontal: 14,
+    marginTop: 14,
+    flexDirection: "row-reverse",
+    alignItems: "center",
+    justifyContent: "center",
+    gap: 9,
+  },
+  installHint: { textAlign: "right", lineHeight: 19, marginTop: 9 },
 }));

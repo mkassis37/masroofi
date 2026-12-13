@@ -45,13 +45,17 @@ export function ActionCard({
       ? palette.primarySoft
       : tone === "accent"
         ? palette.accentSoft
-        : palette.surface;
+        : variant === "tile"
+          ? palette.accentSoft
+          : palette.surface;
   const borderColor =
     tone === "primary"
       ? palette.primary
       : tone === "accent"
         ? palette.accent
-        : palette.border;
+        : variant === "tile"
+          ? palette.accent
+          : palette.border;
 
   return (
     <Pressable
@@ -72,7 +76,7 @@ export function ActionCard({
           paddingHorizontal: variant === "tile" ? 10 : 15,
           paddingVertical: compact ? 7 : 9,
           borderRadius: variant === "tile" ? 21 : 15,
-          borderWidth: 1.25,
+          borderWidth: variant === "tile" ? 2 : 1.5,
           borderColor,
           backgroundColor,
           elevation: 1,

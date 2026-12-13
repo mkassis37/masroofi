@@ -1,15 +1,11 @@
 import { useEffect, useRef, useState } from "react";
-import { Alert, AppState, Linking, Platform } from "react-native";
+import { Alert, AppState, Platform } from "react-native";
 import { useI18n } from "@/lib/i18n";
 import { useAppPreferences } from "@/lib/app-preferences";
-import { fetchLatestRelease, getAvailableUpdate, type AvailableUpdate } from "@/lib/github-releases";
+import { fetchLatestRelease, getAvailableUpdate } from "@/lib/github-releases";
 import { nativeBridge } from "@/lib/native-bridge";
 
 const CHECK_INTERVAL_MS = 12 * 60 * 60 * 1000;
-
-async function openUpdateLink(update: AvailableUpdate) {
-  await Linking.openURL(update.downloadUrl ?? update.releaseUrl);
-}
 
 export function UpdateChecker() {
   const { language } = useI18n();
@@ -42,12 +38,9 @@ export function UpdateChecker() {
         Alert.alert(
           language === "en" ? "A new Masroofi update is available" : "يتوفر تحديث جديد لمصروفي",
           language === "en"
-            ? `Version ${update.version} is available. Open GitHub to download the latest APK.`
-            : `الإصدار ${update.version} متوفر الآن. افتح GitHub لتنزيل أحدث نسخة من التطبيق.`,
-          [
-            { text: language === "en" ? "Later" : "لاحقًا", style: "cancel" },
-            { text: language === "en" ? "Update now" : "تحديث الآن", onPress: () => { void openUpdateLink(update).catch(() => undefined); } },
-          ],
+            ? `Version ${update.version} is available. Open Settings > About Masroofi to download and install it in the app.`
+            : `الإصدار ${update.version} متوفر. افتح الإعدادات > عن مصروفي لتنزيله وتثبيته من داخل التطبيق.`,
+          [{ text: language === "en" ? "OK" : "حسنًا" }],
         );
       } catch {
         lastCheckAt.current = 0;

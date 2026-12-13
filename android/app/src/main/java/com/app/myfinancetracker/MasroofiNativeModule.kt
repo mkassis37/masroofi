@@ -3,12 +3,15 @@ package com.app.myfinancetracker
 import android.app.Activity
 import android.app.KeyguardManager
 import android.content.Intent
+import android.content.pm.PackageInfo
+import android.content.pm.PackageManager
 import android.graphics.Paint
 import android.graphics.Typeface
 import android.graphics.pdf.PdfDocument
 import android.net.Uri
 import android.security.keystore.KeyGenParameterSpec
 import android.security.keystore.KeyProperties
+import android.provider.Settings
 import android.text.Layout
 import android.text.StaticLayout
 import android.text.TextDirectionHeuristics
@@ -18,6 +21,7 @@ import android.os.Build
 import androidx.biometric.BiometricManager
 import androidx.biometric.BiometricPrompt
 import androidx.core.content.ContextCompat
+import androidx.core.content.FileProvider
 import androidx.fragment.app.FragmentActivity
 import com.facebook.react.ReactPackage
 import com.facebook.react.bridge.ActivityEventListener
@@ -32,9 +36,13 @@ import com.facebook.react.uimanager.ViewManager
 import java.io.ByteArrayOutputStream
 import java.io.File
 import java.io.InputStream
+import java.io.FileOutputStream
+import java.net.HttpURLConnection
+import java.net.URL
 import java.nio.charset.StandardCharsets
 import java.security.KeyStore
 import java.security.SecureRandom
+import java.security.MessageDigest
 import javax.crypto.Cipher
 import javax.crypto.KeyGenerator
 import javax.crypto.SecretKey
@@ -66,6 +74,151 @@ class MasroofiNativeModule(private val context: ReactApplicationContext) :
     @ReactMethod
     fun getAppVersion(promise: Promise) {
         promise.resolve(BuildConfig.VERSION_NAME)
+    }
+
+    @ReactMethod
+    fun addListener(eventName: String) = Unit
+
+    @ReactMethod
+    fun removeListeners(count: Int) = Unit
+
+    @ReactMethod
+    fun downloadUpdate(urlText: String, expectedSha256: String?, promise: Promise) {
+        Thread {
+            var partialFile: File? = null
+            try {
+                var url = URL(urlText)
+                if (url.protocol != "https" || url.host.lowercase() != "github.com" || !url.path.contains("/releases/download/")) {
+                    throw IllegalArgumentException("Update URL is not a trusted GitHub release APK")
+                }
+                var connection: HttpURLConnection? = null
+                var connected = false
+                for (redirectCount in 0..5) {
+                    connection = (url.openConnection() as HttpURLConnection).apply {
+                        instanceFollowRedirects = false
+                        connectTimeout = 20_000
+                        readTimeout = 45_000
+                        requestMethod = "GET"
+                    }
+                    val response = connection!!.responseCode
+                    if (response in 300..399) {
+                        val location = connection!!.getHeaderField("Location") ?: throw IllegalStateException("Update download redirect was invalid")
+                        connection!!.disconnect()
+                        url = URL(url, location)
+                        if (url.protocol != "https" || url.host.lowercase() !in TRUSTED_DOWNLOAD_HOSTS) {
+                            throw IllegalArgumentException("Update download redirected to an untrusted host")
+                        }
+                    } else {
+                        if (response !in 200..299) throw IllegalStateException("Update download failed with HTTP $response")
+                        connected = true
+                        break
+                    }
+                }
+                if (!connected) throw IllegalStateException("Too many redirects while downloading the update")
+                val activeConnection = connection ?: throw IllegalStateException("Could not connect to update server")
+                if (activeConnection.responseCode !in 200..299) throw IllegalStateException("Update download failed")
+                val totalBytes = activeConnection.contentLengthLong
+                if (totalBytes > MAX_UPDATE_BYTES) throw IllegalArgumentException("Update APK exceeds the allowed size")
+                val updateDirectory = File(context.cacheDir, "updates").apply { mkdirs() }
+                val target = File(updateDirectory, "masroofi-update.apk")
+                partialFile = File(updateDirectory, "masroofi-update.apk.part")
+                val digest = MessageDigest.getInstance("SHA-256")
+                var downloaded = 0L
+                activeConnection.inputStream.use { input ->
+                    FileOutputStream(partialFile).use { output ->
+                        val buffer = ByteArray(64 * 1024)
+                        while (true) {
+                            val count = input.read(buffer)
+                            if (count < 0) break
+                            downloaded += count
+                            if (downloaded > MAX_UPDATE_BYTES) throw IllegalArgumentException("Update APK exceeds the allowed size")
+                            digest.update(buffer, 0, count)
+                            output.write(buffer, 0, count)
+                            if (totalBytes > 0) emitUpdateProgress((downloaded * 100 / totalBytes).toInt())
+                        }
+                    }
+                }
+                activeConnection.disconnect()
+                if (totalBytes > 0 && downloaded != totalBytes) throw IllegalStateException("Update APK download was incomplete")
+                val actualSha256 = digest.digest().joinToString("") { "%02x".format(it) }
+                if (!expectedSha256.isNullOrBlank() && !actualSha256.equals(expectedSha256, ignoreCase = true)) {
+                    throw SecurityException("Downloaded APK checksum does not match the published release")
+                }
+                validateUpdateApk(partialFile)
+                target.delete()
+                if (!partialFile.renameTo(target)) throw IllegalStateException("Could not save the downloaded APK")
+                emitUpdateProgress(100)
+                promise.resolve(null)
+            } catch (error: Exception) {
+                partialFile?.delete()
+                promise.reject("UPDATE_DOWNLOAD_FAILED", error.message ?: "Could not download a compatible update", error)
+            }
+        }.start()
+    }
+
+    @ReactMethod
+    fun installDownloadedUpdate(promise: Promise) {
+        try {
+            val apk = File(File(context.cacheDir, "updates"), "masroofi-update.apk")
+            if (!apk.isFile) throw IllegalStateException("Download the update before installing it")
+            validateUpdateApk(apk)
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O && !context.packageManager.canRequestPackageInstalls()) {
+                val settingsIntent = Intent(Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES, Uri.parse("package:${context.packageName}"))
+                    .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                context.startActivity(settingsIntent)
+                promise.resolve("permission_required")
+                return
+            }
+            val apkUri = FileProvider.getUriForFile(context, "${context.packageName}.updateprovider", apk)
+            val installIntent = Intent(Intent.ACTION_VIEW)
+                .setDataAndType(apkUri, "application/vnd.android.package-archive")
+                .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_ACTIVITY_NEW_TASK)
+            context.startActivity(installIntent)
+            promise.resolve("installer_opened")
+        } catch (error: Exception) {
+            promise.reject("UPDATE_INSTALL_FAILED", error.message ?: "Could not open Android installer", error)
+        }
+    }
+
+    private fun validateUpdateApk(apk: File) {
+        @Suppress("DEPRECATION")
+        val archive = context.packageManager.getPackageArchiveInfo(apk.absolutePath, PackageManager.GET_SIGNING_CERTIFICATES or PackageManager.GET_SIGNATURES)
+            ?: throw IllegalArgumentException("Downloaded file is not a valid Android APK")
+        if (archive.packageName != context.packageName) throw SecurityException("This APK belongs to a different app build")
+        val current = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+            context.packageManager.getPackageInfo(context.packageName, PackageManager.PackageInfoFlags.of(PackageManager.GET_SIGNING_CERTIFICATES.toLong()))
+        } else {
+            @Suppress("DEPRECATION")
+            context.packageManager.getPackageInfo(context.packageName, PackageManager.GET_SIGNING_CERTIFICATES)
+        }
+        if (packageVersionCode(archive) <= packageVersionCode(current)) throw IllegalArgumentException("The APK is not newer than the installed version")
+        val installedCertificates = signingCertificates(current)
+        val updateCertificates = signingCertificates(archive)
+        if (installedCertificates.isEmpty() || updateCertificates.isEmpty() || installedCertificates.intersect(updateCertificates.toSet()).isEmpty()) {
+            throw SecurityException("APK signature does not match this installation")
+        }
+    }
+
+    private fun packageVersionCode(info: PackageInfo): Long {
+        return if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) info.longVersionCode else {
+            @Suppress("DEPRECATION")
+            info.versionCode.toLong()
+        }
+    }
+
+    private fun signingCertificates(info: PackageInfo): List<String> {
+        @Suppress("DEPRECATION")
+        val signatures = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
+            info.signingInfo?.apkContentsSigners
+        } else info.signatures
+        return signatures?.map { MessageDigest.getInstance("SHA-256").digest(it.toByteArray()).joinToString("") { byte -> "%02x".format(byte) } } ?: emptyList()
+    }
+
+    private fun emitUpdateProgress(percent: Int) {
+        if (context.hasActiveCatalystInstance()) {
+            context.getJSModule(com.facebook.react.modules.core.DeviceEventManagerModule.RCTDeviceEventEmitter::class.java)
+                .emit("MasroofiUpdateDownloadProgress", Arguments.createMap().apply { putInt("percent", percent.coerceIn(0, 100)) })
+        }
     }
 
     @ReactMethod
@@ -607,6 +760,8 @@ class MasroofiNativeModule(private val context: ReactApplicationContext) :
         private const val MAX_KDF_ITERATIONS = 1_000_000
         private const val MIN_PASSWORD_LENGTH = 8
         private const val MAX_BACKUP_BYTES = 25 * 1024 * 1024
+        private const val MAX_UPDATE_BYTES = 250L * 1024 * 1024
+        private val TRUSTED_DOWNLOAD_HOSTS = setOf("github.com", "objects.githubusercontent.com", "release-assets.githubusercontent.com")
         private const val REQUEST_OPEN_DOCUMENT = 48101
         private const val REQUEST_CREATE_DOCUMENT = 48102
     }

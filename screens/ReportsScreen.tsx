@@ -223,12 +223,6 @@ export default function ReportsScreen() {
           onChange={setCurrencyFilter}
           allowAll
         />
-        <PdfActionButton
-          onPress={exportPdf}
-          label={t("إنشاء PDF", "Create PDF")}
-          subtitle={period === "custom" ? t("تقرير الفترة المحددة", "Selected date range") : period === "month" ? t("تقرير الشهر", "Monthly report") : t("تقرير السنة", "Yearly report")}
-          accessibilityLabel={t("إنشاء ومشاركة تقرير PDF", "Create and share PDF report")}
-        />
         {currencyCodes.length === 0 ? (
           <View style={styles.noData}>
             <Text style={styles.noDataText}>
@@ -356,6 +350,16 @@ export default function ReportsScreen() {
             </View>
           </>
         )}
+        <View style={{ flexDirection: "row-reverse", justifyContent: "flex-start", marginTop: 16, marginBottom: 10 }}>
+          <PdfActionButton
+            onPress={exportPdf}
+            label={t("إنشاء PDF", "Create PDF")}
+            subtitle={period === "custom" ? t("تقرير الفترة المحددة", "Selected date range") : period === "month" ? t("تقرير الشهر", "Monthly report") : t("تقرير السنة", "Yearly report")}
+            accessibilityLabel={t("إنشاء ومشاركة تقرير PDF", "Create and share PDF report")}
+            variant="tile"
+            style={{ width: 148, minHeight: 132, borderWidth: 2, borderRadius: 20 }}
+          />
+        </View>
       </ScrollView>
     </ScreenContainer>
   );

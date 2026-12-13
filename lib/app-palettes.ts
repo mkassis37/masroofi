@@ -91,8 +91,8 @@ export function resolveAppPalette(id: unknown, scheme: ColorScheme = "light"): A
     muted: blend(text, definition.background, 0.55),
     border: blend(definition.dark, definition.background, 0.16),
     surfaceSoft: blend(definition.background, definition.surface, 0.68),
-    primarySoft: blend(definition.primary, definition.background, 0.12),
-    accentSoft: blend(definition.accent, definition.background, 0.13),
+    primarySoft: blend(definition.primary, definition.background, 0.2),
+    accentSoft: blend(definition.accent, definition.background, 0.2),
     success: definition.dark,
     danger: "#A83232",
   };

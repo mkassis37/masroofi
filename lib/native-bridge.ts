@@ -6,8 +6,12 @@ type SavedDocument = {
   fileName: string;
 };
 
+export type UpdateInstallResult = "permission_required" | "installer_opened";
+
 type MasroofiNativeBridge = {
   getAppVersion(): Promise<string>;
+  downloadUpdate(url: string, expectedSha256?: string | null): Promise<void>;
+  installDownloadedUpdate(): Promise<UpdateInstallResult>;
   markAppReady(): Promise<void>;
   canAuthenticate(): Promise<boolean>;
   authenticate(): Promise<boolean>;
@@ -40,6 +44,9 @@ function requireAndroidBridge(): MasroofiNativeBridge {
 
 export const nativeBridge = {
   getAppVersion: () => requireAndroidBridge().getAppVersion(),
+  downloadUpdate: (url: string, expectedSha256?: string | null) =>
+    requireAndroidBridge().downloadUpdate(url, expectedSha256),
+  installDownloadedUpdate: () => requireAndroidBridge().installDownloadedUpdate(),
   markAppReady: () => requireAndroidBridge().markAppReady(),
   canAuthenticate: () => requireAndroidBridge().canAuthenticate(),
   authenticate: () => requireAndroidBridge().authenticate(),
