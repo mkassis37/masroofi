@@ -6,7 +6,7 @@
 
 **تاريخ التقرير:** 10 ديسمبر 2026
 
-**ملاحظة:** هذا تقرير تاريخي عن ترحيل Expo، وليس تقرير حالة الفرع الحالي. رأس الفرع والـArtifacts المذكورة أدناه تخص تشغيلًا سابقًا. راجع أحدث Workflow على `integration/masroofi-one-branch` للحالة الحالية.
+**ملاحظة:** الأقسام السابقة توثق مراحل الترحيل السابقة. يوثق الملحق أدناه التحقق على رأس التكامل `73e3a692` في فرع مشتق عند commit `8df7837`؛ لم يتغير `main` ولم يُدمج PR.
 
 ## ما أُزيل من Expo
 
@@ -60,6 +60,19 @@
 - APK Debug القياسي: SHA-256 `bc8a649e88ae5851a39f7545bea0c2ba740705ca369fb54b4e02d1385ec5f5be`.
 - الفرع: [migration/no-expo-native-transition-20261208](https://github.com/mkassis37/masroofi/tree/migration/no-expo-native-transition-20261208).
 - Workflow: [Masroofi Native Android CI](https://github.com/mkassis37/masroofi/actions/workflows/native-android-ci.yml).
+
+## التحقق الحالي على الفرع المشتق — 13 ديسمبر 2026
+
+كان رأس `origin/integration/masroofi-one-branch` عند `73e3a69275f1a094a3724626376cb343cac72291`. أُنشئ منه فرع [migration/verify-current-16kb-20261213](https://github.com/mkassis37/masroofi/tree/migration/verify-current-16kb-20261213) للتحقق دون دفع إلى `main` أو دمج PR. أضاف التغيير x86_64 إلى APK الهاتف الوحيد، ثم اختبر ملف APK نفسه على محاكي 16 KB.
+
+- [5b1eab3 — إضافة اختبار APK المسلم على محاكي 16 KB](https://github.com/mkassis37/masroofi/commit/5b1eab3af6c92227196aa5481481f2687bdc7fdb)؛ و[8df7837 — استخدام shell متوافق في اختبار المحاكي](https://github.com/mkassis37/masroofi/commit/8df783781d0d545988e786d336c61380a59b1b33).
+- فشل التشغيل الأول [49070069489](https://github.com/mkassis37/masroofi/actions/runs/49070069489) قبل إطلاق التطبيق لأن action تنفذ أوامرها عبر POSIX `sh`؛ صُححت صياغة Bash في commit `8df7837`.
+- نجح [GitHub Actions رقم 49071237337](https://github.com/mkassis37/masroofi/actions/runs/49071237337) على commit `8df7837`. اجتاز تثبيت `pnpm` المجمد وفحص الاعتماديات وReact Native CLI وTypeScript والاختبارات وESLint وMetro، وبناء APK والتحقق من توقيعه ومحاذاته، ثم اختبار المحاكي ورفع Artifact.
+- يحتوي [Artifact `masroofi-single-apk`](https://github.com/mkassis37/masroofi/actions/runs/49071237337/artifacts/16658563261) على APK واحد وتقارير المحاذاة والتشغيل. معرّفه `16658563261` وتنتهي صلاحيته في 27 ديسمبر 2026.
+- APK الهاتف `dist-apk/masroofi.apk` حجمه 128,108,819 بايت ومعرّف حزمته `com.app.myfinancetracker.preview8df7837`. بصمة SHA-256 هي `8470b49a66296d2899c663635f34c1a1121e01d001419e85039eaba753331a4a`.
+- تقرير المحاذاة يؤكد محاذاة ZIP وفحص مقاطع ELF لمكتبات 64-bit في `arm64-v8a` و`x86_64` عند `0x4000` أو أكثر. أبلغ محاكي Android 15 `PAGE_SIZE=16384`، وثبّت APK نفسه وأطلقه، وظلت عملية التطبيق حية 10 ثوانٍ.
+
+لم يتضمن هذا التشغيل بناء Release جديدًا أو اختبار جهاز فعلي. لا تزال بنود تشفير نسخ السحابة، واختيار وتنفيذ OTA، وتوقيع إصدار للنشر، ومراجعة OAuth والروابط العميقة مفتوحة كما هي في قائمة TODO.
 
 ## References
 
