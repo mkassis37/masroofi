@@ -83,11 +83,11 @@ export function registerOAuthRoutes(app: Express) {
       const cookieOptions = getSessionCookieOptions(req);
       res.cookie(COOKIE_NAME, sessionToken, { ...cookieOptions, maxAge: ONE_YEAR_MS });
 
-      // Redirect to the frontend URL (Expo web on port 8081)
-      // Cookie is set with parent domain so it works across both 3000 and 8081 subdomains
+      // Redirect to the frontend URL (Metro web development server on port 8081).
+      // The cookie uses a parent domain so it works across the API and frontend hosts.
       const frontendUrl =
-        process.env.EXPO_WEB_PREVIEW_URL ||
-        process.env.EXPO_PACKAGER_PROXY_URL ||
+        process.env.MASROOFI_WEB_PREVIEW_URL ||
+        process.env.MASROOFI_METRO_PROXY_URL ||
         "http://localhost:8081";
       res.redirect(302, frontendUrl);
     } catch (error) {

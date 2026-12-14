@@ -1,36 +1,124 @@
+import type { ReactNode } from "react";
 import { useCallback, useEffect, useRef, useState } from "react";
-import { AppState, Platform, Pressable, StyleSheet, Text, View } from "react-native";
-import * as LocalAuthentication from "expo-local-authentication";
-import * as SecureStore from "expo-secure-store";
-import { useAppPreferences } from "@/lib/app-preferences";
+import { AppState, Platform, Pressable, Text, View } from "react-native";
+import { StartupSplash } from "@/components/startup-splash";
+import { nativeBridge } from "@/lib/native-bridge";
+import { useThemeContext } from "@/lib/theme-provider";
 
-const LOCK_KEY = "masroofi-lock-enabled";
-
-export async function getLockEnabled() {
-  if (Platform.OS === "web") return false;
-  return (await SecureStore.getItemAsync(LOCK_KEY)) === "true";
+export async function getLockEnabled(): Promise<boolean> {
+  if (Platform.OS !== "android") return false;
+  return nativeBridge.getLockEnabled();
 }
 
-export async function setLockEnabled(enabled: boolean) {
-  if (Platform.OS !== "web") await SecureStore.setItemAsync(LOCK_KEY, String(enabled));
+const lockStateListeners = new Set<(enabled: boolean) => void>();
+
+function subscribeLockState(listener: (enabled: boolean) => void): () => void {
+  lockStateListeners.add(listener);
+  return () => lockStateListeners.delete(listener);
 }
 
-async function authenticate(language: "ar" | "en") {
-  if (Platform.OS === "web") return true;
-  const [hardware, enrolled] = await Promise.all([LocalAuthentication.hasHardwareAsync(), LocalAuthentication.isEnrolledAsync()]);
-  if (!hardware || !enrolled) return true;
-  const result = await LocalAuthentication.authenticateAsync({ promptMessage: language === "en" ? "Unlock Masroofi" : "افتح مصروفي", promptSubtitle: language === "en" ? "Verify your identity to access your financial data" : "تحقق من هويتك للوصول إلى بياناتك المالية", fallbackLabel: language === "en" ? "Use device passcode" : "استخدام رمز الجهاز" });
-  return result.success;
+export async function setLockEnabled(enabled: boolean): Promise<void> {
+  if (Platform.OS === "android") await nativeBridge.setLockEnabled(enabled);
+  lockStateListeners.forEach((listener) => listener(enabled));
 }
 
-export function AppLock({ children }: { children: React.ReactNode }) {
-  const { language } = useAppPreferences();
+export async function canUseDeviceAuthentication(): Promise<boolean> {
+  if (Platform.OS !== "android") return false;
+  return nativeBridge.canAuthenticate();
+}
+
+export function AppLock({ children }: { children: ReactNode }) {
+  const { palette } = useThemeContext();
+  const [ready, setReady] = useState(Platform.OS !== "android");
+  const [enabled, setEnabled] = useState(false);
   const [locked, setLocked] = useState(false);
-  const backgroundAt = useRef<number | null>(null);
-  const check = useCallback(async () => { if (await getLockEnabled()) setLocked(!(await authenticate(language))); }, [language]);
-  useEffect(() => { check().catch(() => undefined); const sub = AppState.addEventListener("change", (state) => { if (state === "background") backgroundAt.current = Date.now(); if (state === "active" && backgroundAt.current && Date.now() - backgroundAt.current > 60_000) check().catch(() => undefined); }); return () => sub.remove(); }, [check]);
-  if (!locked) return <>{children}</>;
-  return <View style={styles.container}><Text style={styles.icon}>م</Text><Text style={styles.title}>{language === "en" ? "Masroofi is locked" : "مصروفي مقفل"}</Text><Text style={styles.text}>{language === "en" ? "Your financial data is protected. Use biometrics or your device passcode to continue." : "بياناتك المالية محمية. استخدم بصمة الإصبع أو رمز الجهاز للمتابعة."}</Text><Pressable onPress={() => check().catch(() => undefined)} style={styles.button}><Text style={styles.buttonText}>{language === "en" ? "Unlock app" : "فتح التطبيق"}</Text></Pressable></View>;
-}
+  const lockedRef = useRef(false);
+  const authenticating = useRef(false);
+  lockedRef.current = locked;
 
-const styles = StyleSheet.create({ container: { flex: 1, backgroundColor: "#F6F8FB", alignItems: "center", justifyContent: "center", padding: 28 }, icon: { backgroundColor: "#17365D", color: "#FFFFFF", width: 74, height: 74, borderRadius: 24, textAlign: "center", textAlignVertical: "center", fontSize: 42, fontWeight: "800", overflow: "hidden" }, title: { color: "#17212B", fontSize: 25, fontWeight: "800", marginTop: 20 }, text: { color: "#667085", textAlign: "center", lineHeight: 22, marginTop: 9 }, button: { backgroundColor: "#0F9B8E", paddingHorizontal: 30, paddingVertical: 14, borderRadius: 13, marginTop: 22 }, buttonText: { color: "#FFFFFF", fontWeight: "800" } });
+  const requestAuthentication = useCallback(async () => {
+    if (Platform.OS !== "android" || authenticating.current) return;
+    authenticating.current = true;
+    try {
+      if (await nativeBridge.authenticate()) {
+        lockedRef.current = false;
+        setLocked(false);
+      }
+    } catch (error) {
+      console.error("Masroofi: device authentication failed", error);
+    } finally {
+      authenticating.current = false;
+    }
+  }, []);
+
+  useEffect(() => {
+    if (Platform.OS !== "android") return;
+    let active = true;
+    const unsubscribe = subscribeLockState((isEnabled) => {
+      setEnabled(isEnabled);
+      if (!isEnabled) {
+        lockedRef.current = false;
+        setLocked(false);
+      }
+    });
+    void getLockEnabled()
+      .then((isEnabled) => {
+        if (!active) return;
+        setEnabled(isEnabled);
+        lockedRef.current = isEnabled;
+        setLocked(isEnabled);
+        setReady(true);
+        void nativeBridge.markAppReady().catch((error) => {
+          console.error("Masroofi: native startup readiness could not be acknowledged", error);
+        });
+        if (isEnabled) setTimeout(() => void requestAuthentication(), 250);
+      })
+      .catch((error) => {
+        console.error("Masroofi: app-lock preference could not be read", error);
+        if (active) {
+          setEnabled(true);
+          lockedRef.current = true;
+          setLocked(true);
+          setReady(true);
+          void nativeBridge.markAppReady().catch((readyError) => {
+            console.error("Masroofi: native startup readiness could not be acknowledged", readyError);
+          });
+          setTimeout(() => void requestAuthentication(), 250);
+        }
+      });
+    return () => {
+      active = false;
+      unsubscribe();
+    };
+  }, [requestAuthentication]);
+
+  useEffect(() => {
+    if (Platform.OS !== "android" || !enabled) return;
+    let previous = AppState.currentState;
+    const subscription = AppState.addEventListener("change", (next) => {
+      if (previous === "active" && next !== "active") {
+        lockedRef.current = true;
+        setLocked(true);
+      }
+      if (next === "active" && lockedRef.current) {
+        void requestAuthentication();
+      }
+      previous = next;
+    });
+    return () => subscription.remove();
+  }, [enabled, requestAuthentication]);
+
+  if (!ready) {
+    return <StartupSplash />;
+  }
+  if (!locked) return <>{children}</>;
+  return (
+    <View style={{ flex: 1, alignItems: "center", justifyContent: "center", padding: 24, backgroundColor: palette.background }}>
+      <Text style={{ color: palette.text, fontSize: 22, fontWeight: "800", marginBottom: 8 }}>مصروفي مقفل</Text>
+      <Text style={{ color: palette.muted, textAlign: "center", marginBottom: 20 }}>أكّد هويتك بالبصمة أو بقفل الشاشة لفتح التطبيق.</Text>
+      <Pressable onPress={() => void requestAuthentication()} style={{ backgroundColor: palette.primarySoft, paddingVertical: 12, paddingHorizontal: 22, borderRadius: 12, borderWidth: 1, borderColor: palette.primary }}>
+        <Text style={{ color: palette.text, fontWeight: "800" }}>فتح التطبيق</Text>
+      </Pressable>
+    </View>
+  );
+}

@@ -1,0 +1,25 @@
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <!-- Ledger sheet -->
+    <path
+        android:fillColor="#FFFFFF"
+        android:pathData="M30,17h39c5,0 9,4 9,9v5H30c-3,0 -5,2 -5,5v38c0,3 2,5 5,5h39c3,0 5,-2 5,-5v-5h8v5c0,7 -6,13 -13,13H30c-8,0 -14,-6 -14,-14V31c0,-8 6,-14 14,-14z" />
+    <!-- Wallet body -->
+    <path
+        android:fillColor="#FFFFFF"
+        android:pathData="M34,38h49c7,0 12,5 12,12v22c0,7 -5,12 -12,12H34c-7,0 -12,-5 -12,-12V50c0,-7 5,-12 12,-12z" />
+    <!-- Wallet clasp -->
+    <path
+        android:fillColor="#F2C66D"
+        android:pathData="M70,48h18c4,0 7,3 7,7v10c0,4 -3,7 -7,7H70c-7,0 -12,-5 -12,-12s5,-12 12,-12z" />
+    <path
+        android:fillColor="#17324D"
+        android:pathData="M74,56a5,5 0,1 0,0 10a5,5 0,1 0,0 -10" />
+    <!-- Ledger lines -->
+    <path
+        android:fillColor="#0F9B8E"
+        android:pathData="M35,26h25v4H35zM35,33h17v3H35z" />
+</vector>

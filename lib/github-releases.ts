@@ -2,6 +2,7 @@ export interface GitHubReleaseAsset {
   name: string;
   browser_download_url: string;
   content_type?: string;
+  digest?: string | null;
 }
 
 export interface GitHubRelease {
@@ -18,6 +19,7 @@ export interface AvailableUpdate {
   version: string;
   releaseUrl: string;
   downloadUrl: string | null;
+  sha256: string | null;
   notes: string;
 }
 
@@ -63,6 +65,12 @@ export function selectAndroidDownloadUrl(release: GitHubRelease) {
   );
 }
 
+export function selectAndroidSha256(release: GitHubRelease) {
+  const asset = release.assets?.find((item) => /\.apk$/i.test(item.name));
+  const digest = asset?.digest?.trim().toLowerCase();
+  return digest?.startsWith("sha256:") ? digest.slice("sha256:".length) : null;
+}
+
 export function getAvailableUpdate(
   release: GitHubRelease,
   currentVersion: string,
@@ -81,6 +89,7 @@ export function getAvailableUpdate(
     version,
     releaseUrl: release.html_url,
     downloadUrl: selectAndroidDownloadUrl(release),
+    sha256: selectAndroidSha256(release),
     notes: release.body?.trim() ?? "",
   };
 }

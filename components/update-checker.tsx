@@ -1,89 +1,58 @@
-import Constants from "expo-constants";
-import * as Linking from "expo-linking";
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Alert, AppState, Platform } from "react-native";
-
 import { useI18n } from "@/lib/i18n";
 import { useAppPreferences } from "@/lib/app-preferences";
-import {
-  fetchLatestRelease,
-  getAvailableUpdate,
-  type AvailableUpdate,
-} from "@/lib/github-releases";
+import { fetchLatestRelease, getAvailableUpdate } from "@/lib/github-releases";
+import { nativeBridge } from "@/lib/native-bridge";
 
 const CHECK_INTERVAL_MS = 12 * 60 * 60 * 1000;
-
-function getInstalledVersion() {
-  return Constants.nativeAppVersion ?? Constants.expoConfig?.version ?? "1.0.0";
-}
-
-async function openUpdateLink(update: AvailableUpdate) {
-  const url = update.downloadUrl ?? update.releaseUrl;
-  await Linking.openURL(url);
-}
 
 export function UpdateChecker() {
   const { language } = useI18n();
   const { autoGitHubChecks } = useAppPreferences();
+  const [installedVersion, setInstalledVersion] = useState("2.0.2");
   const lastCheckAt = useRef(0);
   const isChecking = useRef(false);
   const alertedVersion = useRef<string | null>(null);
 
   useEffect(() => {
-    const checkForUpdate = async () => {
-      if (
-        Platform.OS === "web" ||
-        !autoGitHubChecks ||
-        isChecking.current ||
-        Date.now() - lastCheckAt.current < CHECK_INTERVAL_MS
-      )
-        return;
-      isChecking.current = true;
+    if (Platform.OS !== "android") return;
+    let active = true;
+    void nativeBridge.getAppVersion().then((version) => {
+      if (active) setInstalledVersion(version);
+    }).catch(() => undefined);
+    return () => { active = false; };
+  }, []);
 
+  useEffect(() => {
+    const checkForUpdate = async () => {
+      if (Platform.OS === "web" || !autoGitHubChecks || isChecking.current ||
+          Date.now() - lastCheckAt.current < CHECK_INTERVAL_MS) return;
+      isChecking.current = true;
       try {
         const release = await fetchLatestRelease();
         lastCheckAt.current = Date.now();
-        const update = getAvailableUpdate(release, getInstalledVersion());
+        const update = getAvailableUpdate(release, installedVersion);
         if (!update || alertedVersion.current === update.version) return;
         alertedVersion.current = update.version;
-
-        const title =
+        Alert.alert(
+          language === "en" ? "A new Masroofi update is available" : "يتوفر تحديث جديد لمصروفي",
           language === "en"
-            ? "A new Masroofi update is available"
-            : "يتوفر تحديث جديد لمصروفي";
-        const message =
-          language === "en"
-            ? `Version ${update.version} is available. Open GitHub to download the latest APK.`
-            : `الإصدار ${update.version} متوفر الآن. افتح GitHub لتنزيل أحدث نسخة من التطبيق.`;
-        const updateLabel = language === "en" ? "Update now" : "تحديث الآن";
-        const laterLabel = language === "en" ? "Later" : "لاحقًا";
-
-        Alert.alert(title, message, [
-          { text: laterLabel, style: "cancel" },
-          {
-            text: updateLabel,
-            onPress: () => {
-              void openUpdateLink(update).catch(() => undefined);
-            },
-          },
-        ]);
+            ? `Version ${update.version} is available. Open Settings > About Masroofi to download and install it in the app.`
+            : `الإصدار ${update.version} متوفر. افتح الإعدادات > عن مصروفي لتنزيله وتثبيته من داخل التطبيق.`,
+          [{ text: language === "en" ? "OK" : "حسنًا" }],
+        );
       } catch {
         lastCheckAt.current = 0;
-        // Update checks are best-effort and must never block the financial ledger.
       } finally {
         isChecking.current = false;
       }
     };
-
     void checkForUpdate();
-
-    const subscription = AppState.addEventListener("change", (state) => {
+    const subscription = AppState.addEventListener("change", state => {
       if (state === "active") void checkForUpdate();
     });
-
     return () => subscription.remove();
-  }, [language, autoGitHubChecks]);
-
-  if (Platform.OS === "web") return null;
+  }, [language, autoGitHubChecks, installedVersion]);
   return null;
 }

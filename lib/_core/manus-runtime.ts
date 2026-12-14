@@ -1,5 +1,5 @@
 /**
- * Manus Runtime - Communication layer between Expo web app and parent container (next-agent-webapp)
+ * Manus Runtime - Communication layer between the web app and parent container (next-agent-webapp)
  *
  * Simplified flow:
  * 1. initManusRuntime() called
@@ -70,7 +70,7 @@ function isValidInsets(payload: Record<string, unknown>): payload is SafeAreaIns
   );
 }
 
-function handleMessage(event: MessageEvent<unknown>): void {
+function handleMessage(event: { data: unknown }): void {
   // NOTE: Validate event.origin if we need to transfer sensitive data
   const data = event.data as SpacePreviewerMessage | undefined;
   if (!data || data.type !== "SpacePreviewerChannel") return;

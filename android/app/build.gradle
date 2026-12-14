@@ -1,0 +1,81 @@
+apply plugin: "com.android.application"
+apply plugin: "org.jetbrains.kotlin.android"
+apply plugin: "com.facebook.react"
+
+react {
+    autolinkLibrariesWithApp()
+    // Only the ordinary debug variant connects to Metro. phoneDebug must package its JS bundle.
+    debuggableVariants = ["debug"]
+}
+
+def enableProguardInReleaseBuilds = true
+def reactNativeArchitectures = project.findProperty("reactNativeArchitectures") ?: "arm64-v8a,armeabi-v7a"
+def previewBuildId = System.getenv("GITHUB_SHA")?.take(7)?.toLowerCase() ?: "local"
+
+android {
+    namespace "com.app.myfinancetracker"
+    compileSdk rootProject.ext.compileSdkVersion
+
+    defaultConfig {
+        applicationId "com.app.myfinancetracker"
+        manifestPlaceholders = [appLabel: "مصروفي"]
+        minSdkVersion rootProject.ext.minSdkVersion
+        targetSdkVersion rootProject.ext.targetSdkVersion
+        versionCode 20202
+        versionName "2.0.2"
+        ndk {
+            abiFilters(*reactNativeArchitectures.split(","))
+        }
+    }
+
+    buildTypes {
+        debug {
+            applicationIdSuffix ".debug"
+            buildConfigField "boolean", "IS_REACT_NATIVE_DEV_SUPPORT", "true"
+        }
+        // A debuggable, installable build for a physical phone that does not require Metro.
+        // Since this variant is not in react.debuggableVariants, the RN Gradle plugin embeds JS.
+        phoneDebug {
+            initWith debug
+            // Keep the phone-test install separate so a fresh CI debug signing key
+            // never forces replacement/uninstall of an existing app or its local data.
+            applicationIdSuffix ".preview${previewBuildId}"
+            manifestPlaceholders = [appLabel: "مصروفي"]
+            matchingFallbacks = ["debug"]
+            buildConfigField "boolean", "IS_REACT_NATIVE_DEV_SUPPORT", "false"
+        }
+        release {
+            minifyEnabled enableProguardInReleaseBuilds
+            shrinkResources false
+            buildConfigField "boolean", "IS_REACT_NATIVE_DEV_SUPPORT", "false"
+            proguardFiles getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro"
+        }
+    }
+
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
+    }
+    kotlinOptions {
+        jvmTarget = "17"
+    }
+    buildFeatures {
+        buildConfig true
+    }
+    packagingOptions {
+        jniLibs {
+            useLegacyPackaging = false
+        }
+    }
+}
+
+dependencies {
+    implementation("com.facebook.react:react-android")
+    implementation("androidx.core:core-splashscreen:1.0.1")
+    implementation("androidx.biometric:biometric:1.1.0")
+    if (hermesEnabled.toBoolean()) {
+        implementation("com.facebook.react:hermes-android")
+    } else {
+        implementation("org.webkit:android-jsc:+")
+    }
+}

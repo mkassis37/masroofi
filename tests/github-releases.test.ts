@@ -29,6 +29,7 @@ describe("github release updates", () => {
         {
           name: "masroofi-v1.1.0.apk",
           browser_download_url: "https://example.com/masroofi.apk",
+          digest: `sha256:${"a".repeat(64)}`,
         },
       ],
     };
@@ -40,6 +41,7 @@ describe("github release updates", () => {
       version: "1.1.0",
       releaseUrl: release.html_url,
       downloadUrl: "https://example.com/masroofi.apk",
+      sha256: "a".repeat(64),
       notes: "Bug fixes",
     });
     expect(getAvailableUpdate(release, "1.1.0")).toBeNull();

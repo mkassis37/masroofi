@@ -251,3 +251,31 @@
 - [x] توحيد Expo slug مع مشروع EAS finance-tracker لمنع رفض البناء بسبب اختلاف slug.
 
 - [x] تحديث مهارة expo-release-ota بسير تشخيص فشل APK ومطابقة owner وslug وEAS Project ID ومتابعة طابور EAS.
+
+## React Native CLI / إزالة Expo — تحديث 2026-12-10
+
+- [x] نقل البناء إلى React Native CLI وMetro، وإعداد Gradle Wrapper وAndroid Native.
+- [x] إزالة اعتماديات Expo التشغيلية وإعداداتها؛ فاحص المشروع لم يجد حزم Expo معلنة أو مثبتة.
+- [x] استبدال القفل البيومتري وKeystore وSAF وPDF وHaptics بتطبيقات Android أصلية.
+- [x] الحفاظ على النسخ الاحتياطية المشفّرة AES-GCM واستعادة الملفات القديمة بكلمة المرور الأصلية، مع دعم JSON القديم وحفظ نسخة أمان مشفّرة قبل الاستبدال.
+- [x] منع الاستعادة عند إلغاء حفظ نسخة الأمان، وإضافة اختبارات تحقق الحسابات الافتراضية وكشف Expo في lockfile.
+- [x] تقسيم نصوص PDF الطويلة على الصفحات، وإظهار أن نسخ الحساب السحابية غير مشفرة من جهة التطبيق.
+- [x] إبقاء SplashScreen ظاهرة حتى تحميل بيانات React Native واستبدال رموز Unicode بأيقونات SVG.
+- [x] تحديث Babel وMetro لحل aliases مع الحفاظ على تحويل NativeWind CSS.
+- [x] إضافة CI لبناء APK Debug/Release وفحص ELF 16 KB وحفظ التقارير والـArtifacts.
+- [x] تشغيل `corepack pnpm@9.12.0 install --frozen-lockfile` وTypeScript وESLint وفاحص التبعيات.
+- [x] اجتاز Metro Android bundle وأنتج 19 ملف أصل؛ نجح React Native CLI config مع 7 اعتماديات autolink.
+- [x] اجتازت 26 اختباراً، وبقي اختبار تسجيل الخروج واحداً متخطياً؛ نجح تحليل YAML و`git diff --check`.
+- [x] دفع commits الترحيل والإصلاحات إلى `migration/no-expo-native-transition-20261208` دون تعديل `main` أو دمج PR.
+- [x] اجتاز GitHub Actions رقم 48238750142 تثبيت lockfile وTypeScript والاختبارات وESLint وMetro وبناء Debug/Release وفحص ZIP وELF لصفحات 16 KB.
+- [x] تحديث `docs/native-migration-inventory.md` بنتائج Actions وروابط الفرع والـcommits والـAPK والتقرير والبصمات.
+- [x] تثبيت NDK `27.1.12297006` وتشغيل New Architecture اللازمة لـReanimated 4 وWorklets.
+- [x] اجتاز Actions رقم 48484123169 تثبيت lockfile وTypeScript والاختبارات وESLint وMetro وبناء APK الهاتف وDebug/Release وAPK x86_64.
+- [x] اجتازت مكتبات 64-bit محاذاة ELF 16 KB ومحاذاة ZIP؛ أبلغ محاكي Android 15 `PAGE_SIZE=16384` ونجح تثبيت التطبيق وإطلاقه وبقاؤه 10 ثوانٍ.
+- [x] حصر تشخيص FATAL في PID التطبيق لتجاهل انهيارات خدمات النظام غير المتعلقة بالتطبيق.
+- [x] حفظ APKs وتقارير 16 KB وسجلات CI في Artifact `masroofi-phone-debug-55` حتى 24 ديسمبر 2026.
+- [ ] اختبار تدفقات SAF والمصادقة وHaptics وSplashScreen على جهاز Android فعلي.
+- [ ] تشفير نسخ الحساب السحابية من جهة التطبيق؛ النسخ الحالية تُرفع كـJSON غير مشفر وتظهر موافقة قبل الرفع.
+- [ ] تحديد مزود واستضافة ومفاتيح OTA ثم تطبيق بديل واختباره؛ فاحص APK لا ينفذ تحديث JavaScript أثناء التشغيل.
+- [ ] توقيع APK وإعداد نشر GitHub Release مستقل.
+- [ ] مراجعة OAuth state وحماية الروابط العميقة وقيم `MASROOFI_*` قبل الإطلاق.

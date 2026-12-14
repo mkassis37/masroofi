@@ -133,8 +133,13 @@ export async function transcribeAudio(
 
     // Create a Blob from the buffer and append to form
     const filename = `audio.${getFileExtension(mimeType)}`;
-    const audioBlob = new Blob([new Uint8Array(audioBuffer)], { type: mimeType });
-    formData.append("file", audioBlob, filename);
+    const audioBytes = new Uint8Array(audioBuffer);
+    const audioArrayBuffer = audioBytes.buffer.slice(
+      audioBytes.byteOffset,
+      audioBytes.byteOffset + audioBytes.byteLength,
+    ) as ArrayBuffer;
+    const audioFile = new File([audioArrayBuffer], filename, { type: mimeType });
+    formData.append("file", audioFile);
 
     formData.append("model", "whisper-1");
     formData.append("response_format", "verbose_json");

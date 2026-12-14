@@ -1,0 +1,128 @@
+name: Masroofi Android — Single Phone APK
+
+on:
+  push:
+    branches:
+      - integration/masroofi-one-branch
+  pull_request:
+    branches:
+      - main
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: masroofi-single-apk-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  validate-and-build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 75
+    env:
+      MASROOFI_OAUTH_PORTAL_URL: ${{ vars.MASROOFI_OAUTH_PORTAL_URL }}
+      MASROOFI_OAUTH_SERVER_URL: ${{ vars.MASROOFI_OAUTH_SERVER_URL }}
+      MASROOFI_APP_ID: ${{ vars.MASROOFI_APP_ID }}
+      MASROOFI_OWNER_OPEN_ID: ${{ vars.MASROOFI_OWNER_OPEN_ID }}
+      MASROOFI_OWNER_NAME: ${{ vars.MASROOFI_OWNER_NAME }}
+      MASROOFI_API_BASE_URL: ${{ vars.MASROOFI_API_BASE_URL }}
+      MASROOFI_GOOGLE_DRIVE_CLIENT_ID: ${{ vars.MASROOFI_GOOGLE_DRIVE_CLIENT_ID }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up Java 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - name: Set up pnpm
+        uses: pnpm/action-setup@v4
+        with:
+          version: 9.12.0
+
+      - name: Set up Node.js 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: pnpm
+
+      - name: Install Android SDK and NDK
+        uses: android-actions/setup-android@v3
+        with:
+          packages: platform-tools
+
+      - name: Install pinned Android packages
+        run: sdkmanager --install 'platform-tools' 'platforms;android-36' 'build-tools;36.0.0' 'ndk;27.1.12297006'
+
+      - name: Install dependencies from the committed lockfile
+        run: pnpm install --frozen-lockfile
+
+      - name: Check native dependency graph
+        run: node scripts/check-native-dependencies.mjs
+
+      - name: Capture React Native CLI configuration
+        run: pnpm exec react-native config
+
+      - name: TypeScript
+        run: pnpm check
+
+      - name: Unit tests
+        run: pnpm test
+
+      - name: ESLint
+        run: pnpm lint
+
+      - name: Validate Metro Android bundle
+        run: pnpm exec react-native bundle --platform android --dev false --entry-file index.js --bundle-output /tmp/index.android.bundle --assets-dest /tmp/metro-assets
+
+      - name: Build the one standalone phone APK
+        run: |
+          cd android
+          ./gradlew --no-daemon :app:assemblePhoneDebug
+          cd ..
+
+      - name: Verify and prepare the single installable APK
+        shell: bash
+        run: |
+          set -euo pipefail
+          APK_PATH="$(find android/app/build/outputs/apk/phoneDebug -type f -name '*.apk' -print -quit)"
+          test -n "$APK_PATH"
+          test -s "$APK_PATH"
+
+          BUNDLE_ENTRY="$(unzip -Z1 "$APK_PATH" | grep -E '^assets/index[.]android[.]bundle([.]hbc)?$' | head -n 1 || true)"
+          if [[ -z "$BUNDLE_ENTRY" ]]; then
+            echo "::error::Standalone APK has no embedded JavaScript bundle; it would require Metro."
+            exit 1
+          fi
+
+          BUNDLE_SIZE="$(unzip -p "$APK_PATH" "$BUNDLE_ENTRY" | wc -c | tr -d ' ')"
+          if [[ "$BUNDLE_SIZE" -lt 1024 ]]; then
+            echo "::error::Embedded JavaScript bundle is unexpectedly small."
+            exit 1
+          fi
+
+          AAPT="$ANDROID_HOME/build-tools/36.0.0/aapt"
+          PACKAGE_ID="$("$AAPT" dump badging "$APK_PATH" | sed -n "s/^package: name='\\([^']*\\)'.*/\\1/p" | head -n 1)"
+          EXPECTED_PACKAGE_ID="com.app.myfinancetracker.preview${GITHUB_SHA:0:7}"
+          if [[ "$PACKAGE_ID" != "$EXPECTED_PACKAGE_ID" ]]; then
+            echo "::error::Unexpected APK package ID: $PACKAGE_ID"
+            exit 1
+          fi
+
+          "$ANDROID_HOME/build-tools/36.0.0/apksigner" verify "$APK_PATH"
+          bash scripts/check-android-16kb.sh "$APK_PATH" /tmp/masroofi-16kb-report.txt
+
+          mkdir -p dist-apk
+          cp "$APK_PATH" dist-apk/masroofi.apk
+          sha256sum dist-apk/masroofi.apk
+          echo "Verified standalone APK with embedded JS bundle ($BUNDLE_SIZE bytes)."
+
+      - name: Upload exactly one APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: masroofi-single-apk
+          path: dist-apk/masroofi.apk
+          if-no-files-found: error
+          retention-days: 14

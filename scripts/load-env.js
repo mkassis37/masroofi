@@ -33,17 +33,18 @@ if (fs.existsSync(envPath)) {
   });
 }
 
-// Map system variables to Expo public variables
+// Map platform-provided variables to the public React Native client configuration.
 const mappings = {
-  VITE_APP_ID: "EXPO_PUBLIC_APP_ID",
-  VITE_OAUTH_PORTAL_URL: "EXPO_PUBLIC_OAUTH_PORTAL_URL",
-  OAUTH_SERVER_URL: "EXPO_PUBLIC_OAUTH_SERVER_URL",
-  OWNER_OPEN_ID: "EXPO_PUBLIC_OWNER_OPEN_ID",
-  OWNER_NAME: "EXPO_PUBLIC_OWNER_NAME",
+  VITE_APP_ID: "MASROOFI_APP_ID",
+  VITE_OAUTH_PORTAL_URL: "MASROOFI_OAUTH_PORTAL_URL",
+  OAUTH_SERVER_URL: "MASROOFI_OAUTH_SERVER_URL",
+  OWNER_OPEN_ID: "MASROOFI_OWNER_OPEN_ID",
+  OWNER_NAME: "MASROOFI_OWNER_NAME",
+  API_BASE_URL: "MASROOFI_API_BASE_URL",
 };
 
-for (const [systemVar, expoVar] of Object.entries(mappings)) {
-  if (process.env[systemVar] && !process.env[expoVar]) {
-    process.env[expoVar] = process.env[systemVar];
+for (const [systemVar, clientVar] of Object.entries(mappings)) {
+  if (process.env[systemVar] && !process.env[clientVar]) {
+    process.env[clientVar] = process.env[systemVar];
   }
 }

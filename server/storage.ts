@@ -53,10 +53,11 @@ export async function storagePut(
   if (!s3Url) throw new Error("Forge returned empty presign URL");
 
   // 2. PUT file directly to S3
+  const blobOptions = { type: contentType, lastModified: Date.now() };
   const blob =
     typeof data === "string"
-      ? new Blob([data], { type: contentType })
-      : new Blob([data as any], { type: contentType });
+      ? new Blob([data], blobOptions)
+      : new Blob([data as any], blobOptions);
 
   const uploadResp = await fetch(s3Url, {
     method: "PUT",
