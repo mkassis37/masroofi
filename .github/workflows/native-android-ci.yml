@@ -4,6 +4,7 @@ on:
   push:
     branches:
       - integration/masroofi-one-branch
+      - main
   pull_request:
     branches:
       - main
