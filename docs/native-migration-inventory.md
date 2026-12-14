@@ -6,7 +6,7 @@
 
 **تاريخ التقرير:** 10 ديسمبر 2026
 
-**ملاحظة:** هذا تقرير تاريخي عن ترحيل Expo، وليس تقرير حالة الفرع الحالي. رأس الفرع والـArtifacts المذكورة أدناه تخص تشغيلًا سابقًا. راجع أحدث Workflow على `integration/masroofi-one-branch` للحالة الحالية.
+**ملاحظة:** الأقسام السابقة توثق مراحل الترحيل السابقة. يوثق الملحق أدناه إعادة تحقق 14 ديسمبر على رأس `integration/masroofi-one-branch` الأحدث، على فرع منفصل لا يعدّل `main` ولا يدمج PR.
 
 ## ما أُزيل من Expo
 
@@ -60,6 +60,21 @@
 - APK Debug القياسي: SHA-256 `bc8a649e88ae5851a39f7545bea0c2ba740705ca369fb54b4e02d1385ec5f5be`.
 - الفرع: [migration/no-expo-native-transition-20261208](https://github.com/mkassis37/masroofi/tree/migration/no-expo-native-transition-20261208).
 - Workflow: [Masroofi Native Android CI](https://github.com/mkassis37/masroofi/actions/workflows/native-android-ci.yml).
+
+## إعادة التحقق من رأس التكامل — 14 ديسمبر 2026
+
+تقدم رأس [integration/masroofi-one-branch](https://github.com/mkassis37/masroofi/tree/integration/masroofi-one-branch) إلى `f26dd2eaf0ec48e1841b7df94a6cbb99f0db017b` بعد دمج تاريخ `main` في فرع التكامل. اجتاز تشغيل [Actions 49110570951](https://github.com/mkassis37/masroofi/actions/runs/49110570951) الفحوص والبناء والمحاذاة الساكنة، لكنه لم يشغّل محاكي 16 KB. أُنشئ فرع منفصل [migration/verify-current-16kb-20261214](https://github.com/mkassis37/masroofi/tree/migration/verify-current-16kb-20261214) لاختبار هذا الرأس ديناميكياً، دون تعديل `main` أو دمج PR.
+
+عند التحقق النهائي في GitHub في 14 ديسمبر، لم يعد فرع التكامل ضمن الفروع المنشورة (404). لذلك ترتبط نتيجة الاختبار أدناه بالرأس `f26dd2e` فقط؛ ولم يُعد الاختبار على `main` أو على فرع بديل.
+
+- أضاف [commit `f0c88be`](https://github.com/mkassis37/masroofi/commit/f0c88bed7e9e79f3c222f72e29925fcfbb6b47d1) x86_64 إلى APK الهاتف الوحيد وأطلق APK نفسه على محاكي Android 15 ذي صفحات 16 KB.
+- فشلت المحاولة الأولى من [Actions 49217614991](https://github.com/mkassis37/masroofi/actions/runs/49217614991) قبل تثبيت التطبيق بسبب `Broken pipe` من خدمة `package` في المحاكي. نجحت المحاولة الثانية دون تعديل الشيفرة.
+- اجتازت المحاولة الثانية تثبيت lockfile والفحوص وMetro وبناء APK والتحقق من توقيعه ومحاذاته واختبار المحاكي. أبلغ الجهاز `PAGE_SIZE=16384`، وثُبّت التطبيق وأُطلق، وبقيت عمليته حية 10 ثوانٍ.
+- يحتوي [Artifact المحاولة الثانية الناجحة](https://github.com/mkassis37/masroofi/actions/runs/49217614991/artifacts/16720861317) على APK هاتف واحد وتقريري المحاذاة والتشغيل؛ معرّفه `16720861317` وتنتهي صلاحيته في 28 ديسمبر 2026. بقي Artifact المحاولة الأولى [16720211300](https://github.com/mkassis37/masroofi/actions/runs/49217614991/artifacts/16720211300) منفصلاً للتشخيص؛ يحتوي هو أيضاً APK واحداً.
+- APK `dist-apk/masroofi.apk` حجمه 128,132,146 بايت ومعرّف حزمته `com.app.myfinancetracker.previewf0c88be`. بصمة SHA-256: `1e943fffb83972f176a1bb825e9d7fb5520525dbcf39b3dbb81085bc4a8e3949`.
+- اجتازت محاذاة ZIP جميع المكتبات الأصلية ذات 64-bit في `arm64-v8a` و`x86_64` بمحاذاة ELF مقدارها `0x4000` أو أكثر.
+
+لم يشمل هذا التشغيل بناء Release أو اختبار جهاز فعلي. ما زال تشفير نسخ السحابة وOTA وتوقيع إصدار للنشر ومراجعة OAuth والروابط العميقة غير مكتمل.
 
 ## References
 
