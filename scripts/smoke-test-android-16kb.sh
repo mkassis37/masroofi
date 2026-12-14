@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-APK="${1:?Usage: bash scripts/smoke-test-android-16kb.sh <signed-x86_64-release-apk> [report-file]}"
+APK="${1:?Usage: bash scripts/smoke-test-android-16kb.sh <universal-phone-apk-with-x86_64> [report-file]}"
 REPORT="${2:-artifacts/android-16kb-emulator-smoke.log}"
 PACKAGE="${ANDROID_TEST_PACKAGE:-com.app.myfinancetracker}"
 LAUNCH_PID=""
