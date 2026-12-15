@@ -6,7 +6,7 @@
 
 **تاريخ التقرير:** 10 ديسمبر 2026
 
-**ملاحظة:** الأقسام السابقة توثق مراحل الترحيل السابقة. يوثق الملحق أدناه إعادة تحقق 14 ديسمبر على رأس `integration/masroofi-one-branch` الأحدث، على فرع منفصل لا يعدّل `main` ولا يدمج PR.
+**ملاحظة:** الأقسام السابقة توثق مراحل الترحيل السابقة. يضيف الملحقان نتائج إعادة التحقق في 14 و15 ديسمبر على فرع الترحيل المشتق؛ لم أعدّل `main` أو أدمج PR خلال عملي.
 
 ## ما أُزيل من Expo
 
@@ -65,7 +65,7 @@
 
 تقدم رأس [integration/masroofi-one-branch](https://github.com/mkassis37/masroofi/tree/integration/masroofi-one-branch) إلى `f26dd2eaf0ec48e1841b7df94a6cbb99f0db017b` بعد دمج تاريخ `main` في فرع التكامل. اجتاز تشغيل [Actions 49110570951](https://github.com/mkassis37/masroofi/actions/runs/49110570951) الفحوص والبناء والمحاذاة الساكنة، لكنه لم يشغّل محاكي 16 KB. أُنشئ فرع منفصل [migration/verify-current-16kb-20261214](https://github.com/mkassis37/masroofi/tree/migration/verify-current-16kb-20261214) لاختبار هذا الرأس ديناميكياً، دون تعديل `main` أو دمج PR.
 
-عند التحقق النهائي في GitHub في 14 ديسمبر، لم يعد فرع التكامل ضمن الفروع المنشورة (404). لذلك ترتبط نتيجة الاختبار أدناه بالرأس `f26dd2e` فقط؛ ولم يُعد الاختبار على `main` أو على فرع بديل.
+عند التحقق النهائي في GitHub في 14 ديسمبر، لم يعد فرع التكامل ضمن الفروع المنشورة (404). ترتبط نتائج هذا الملحق عندئذٍ بالرأس `f26dd2e` فقط؛ ويعرض ملحق 15 ديسمبر إعادة التحقق على أحدث رأس منشور.
 
 - أضاف [commit `f0c88be`](https://github.com/mkassis37/masroofi/commit/f0c88bed7e9e79f3c222f72e29925fcfbb6b47d1) x86_64 إلى APK الهاتف الوحيد وأطلق APK نفسه على محاكي Android 15 ذي صفحات 16 KB.
 - فشلت المحاولة الأولى من [Actions 49217614991](https://github.com/mkassis37/masroofi/actions/runs/49217614991) قبل تثبيت التطبيق بسبب `Broken pipe` من خدمة `package` في المحاكي. نجحت المحاولة الثانية دون تعديل الشيفرة.
@@ -75,6 +75,17 @@
 - اجتازت محاذاة ZIP جميع المكتبات الأصلية ذات 64-bit في `arm64-v8a` و`x86_64` بمحاذاة ELF مقدارها `0x4000` أو أكثر.
 
 لم يشمل هذا التشغيل بناء Release أو اختبار جهاز فعلي. ما زال تشفير نسخ السحابة وOTA وتوقيع إصدار للنشر ومراجعة OAuth والروابط العميقة غير مكتمل.
+
+## إعادة التحقق بعد دمج فرع التكامل — 15 ديسمبر 2026
+
+دُمج رأس التكامل `f26dd2eaf0ec48e1841b7df94a6cbb99f0db017b` في `main` عبر [PR #7](https://github.com/mkassis37/masroofi/pull/7) في 14 ديسمبر، عند commit الدمج `b6fbd43`. حُذف فرع التكامل بعد ذلك. لم أُجر أي تغيير على `main`؛ أُعيد التحقق من أحدث رأس منشور `421710cffd2e8d3400a1937e2f8f2ec93d6b320b` على GitHub Actions، وتقتصر التغييرات اللاحقة لـ`f26dd2e` على Workflow Android وREADME وسكربت smoke test.
+
+- نجح [Actions 49320640272](https://github.com/mkassis37/masroofi/actions/runs/49320640272) على `421710c`: تثبيت lockfile، فحص التبعيات، React Native CLI، TypeScript، الاختبارات، ESLint، Metro، بناء APK شامل، فحوص التوقيع والمحاذاة، واختبار المحاكي.
+- أبلغ محاكي Android 15 `PAGE_SIZE=16384`، وثبّت APK وأطلقه، وبقي التطبيق حياً 10 ثوانٍ. اجتازت مكتبات 64-bit ومحاذاة ZIP فحص 16 KB.
+- يحتوي [Artifact `16773938920`](https://github.com/mkassis37/masroofi/actions/runs/49320640272/artifacts/16773938920) على APK واحد وتقريري المحاذاة والتشغيل، وتنتهي صلاحيته في 28 ديسمبر 2026.
+- APK `dist-apk/masroofi.apk` حجمه 128,132,142 بايت، ومعرّف الحزمة `com.app.myfinancetracker.preview421710c`. بصمة SHA-256: `42d1b5931e416dda9a39886e7c6746423d8f3a98f884cdb2cb73f53ede5fea3c`.
+
+لم يشمل هذا التحقق بناء Release أو اختبار جهاز فعلي أو اختبار تدفقات SAF والمصادقة وHaptics وSplashScreen.
 
 ## References
 
