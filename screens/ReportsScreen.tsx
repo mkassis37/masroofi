@@ -134,7 +134,7 @@ export default function ReportsScreen() {
     <ScreenContainer className="px-5 pt-5">
       <ScrollView
         showsVerticalScrollIndicator={false}
-        contentContainerStyle={{ paddingBottom: 30 }}
+        contentContainerStyle={{ paddingBottom: 96 }}
       >
         <Text style={styles.eyebrow}>{t("صورة أوضح لأموالك")}</Text>
         <Text style={styles.title}>{t("التقارير")}</Text>
@@ -350,21 +350,27 @@ export default function ReportsScreen() {
             </View>
           </>
         )}
-        <View style={{ flexDirection: "row-reverse", justifyContent: "flex-start", marginTop: 16, marginBottom: 10 }}>
-          <PdfActionButton
-            onPress={exportPdf}
-            label={t("إنشاء PDF", "Create PDF")}
-            subtitle={period === "custom" ? t("تقرير الفترة المحددة", "Selected date range") : period === "month" ? t("تقرير الشهر", "Monthly report") : t("تقرير السنة", "Yearly report")}
-            accessibilityLabel={t("إنشاء ومشاركة تقرير PDF", "Create and share PDF report")}
-            variant="tile"
-            style={{ width: 148, minHeight: 132, borderWidth: 2, borderRadius: 20 }}
-          />
-        </View>
       </ScrollView>
+      <View pointerEvents="box-none" style={styles.pdfActionPosition}>
+        <PdfActionButton
+          onPress={exportPdf}
+          label={t("إنشاء PDF", "Create PDF")}
+          subtitle={period === "custom" ? t("تقرير الفترة المحددة", "Selected date range") : period === "month" ? t("تقرير الشهر", "Monthly report") : t("تقرير السنة", "Yearly report")}
+          accessibilityLabel={t("إنشاء ومشاركة تقرير PDF", "Create and share PDF report")}
+          compact
+          style={{ width: 148, minHeight: 56, borderWidth: 2, borderColor: palette.dark, borderRadius: 16, paddingHorizontal: 10 }}
+        />
+      </View>
     </ScreenContainer>
   );
 }
 const styles = withAppPalette(StyleSheet.create({
+  pdfActionPosition: {
+    position: "absolute",
+    left: 0,
+    bottom: 12,
+    zIndex: 10,
+  },
   eyebrow: {
     color: "#303A34",
     fontSize: 14,

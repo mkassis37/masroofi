@@ -101,7 +101,7 @@ export default function HomeScreen() {
           icon="plus"
           tone="primary"
           onPress={() => setShowAdd(true)}
-          style={{ width: "48%", minHeight: 150 }}
+          style={{ width: "48%", minHeight: 150, borderColor: palette.dark, borderWidth: 2, borderRadius: 18 }}
         />
         <ActionCard
           variant="tile"
@@ -110,7 +110,7 @@ export default function HomeScreen() {
           icon="arrow.left.arrow.right"
           tone="neutral"
           onPress={() => setShowTransfer(true)}
-          style={{ width: "48%", minHeight: 150 }}
+          style={{ width: "48%", minHeight: 150, borderColor: palette.dark, borderWidth: 2, borderRadius: 18 }}
         />
       </View>
       <View style={styles.sectionHeader}><Text style={styles.sectionTitle}>{t("آخر العمليات")}</Text><Text style={styles.count}>{entries.length} {t("عملية")}</Text></View>
